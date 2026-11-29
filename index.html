@@ -777,4 +777,432 @@ render();
 })();
 </script>
 
+<!-- ═══ 3D-КАМПУС В ШАПКЕ · «Слепые зоны вуза» ═══════════════════════════════════
+     Вставьте блок целиком перед </body>, ПОСЛЕ скриптов, где заданы window.__CFG__,
+     state, compute() и render() (то есть после основного скрипта сайта).
+     Контейнер сам создаётся в шапке (после .sub), стили подключаются сами.
+
+     Что делает:
+       · высота и цвет корпуса = доля «не знают / не пользуются» из compute("building", …),
+         то есть ровно то, что показывает карта и список; пересчитывается при каждом render()
+         (смена волны, метрики, услуги) с плавной анимацией;
+       · клик по корпусу: камера подлетает, остальные тускнеют, открывается карточка
+         с топ-3 «слепыми» услугами и кнопкой «Показать в списке»; Esc или клик мимо закрывает.
+     Если WebGL или Three.js недоступны, блок молча ничего не делает. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.__CFG__, T = window.THREE;
+  var anchor = document.querySelector(".hero .sub");
+  if (!C || !C.shapes || !C.outline || !C.stadium || !T || !anchor) return;
+  var reduce = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var live = typeof compute === "function" && typeof state === "object" && state !== null;
+  var K = 100, CX = 484, CY = 404, MIN_N = C.min_n || 0;
+
+  /* ── стили ─────────────────────────────────────────────── */
+  var st = document.createElement("style");
+  st.textContent =
+    "#hero3d{position:absolute;top:6px;right:-24px;width:min(46%,600px);height:300px;z-index:0;touch-action:pan-y}" +
+    "#hero3d.h3-open{z-index:3}" +
+    ".h3-stage{position:absolute;inset:0;-webkit-mask-image:radial-gradient(closest-side at 50% 48%,#000 68%,transparent 100%);" +
+    "mask-image:radial-gradient(closest-side at 50% 48%,#000 68%,transparent 100%)}" +
+    ".h3-stage canvas{display:block;width:100%;height:100%}" +
+    ".h3-cap{position:absolute;top:0;right:24px;display:flex;align-items:center;gap:8px;pointer-events:none;" +
+    "font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}" +
+    ".h3-cap i{flex:0 0 44px;height:6px;border-radius:99px;background:linear-gradient(90deg,#2f4a78,#E8A020);border:1px solid var(--ln)}" +
+    ".h3-tip{position:fixed;z-index:60;pointer-events:none;max-width:260px;padding:8px 12px;border-radius:10px;" +
+    "background:var(--sf);border:1px solid var(--ln);box-shadow:0 10px 30px rgba(0,0,0,.45);" +
+    "font-size:12.5px;line-height:1.4;color:var(--ink)}" +
+    ".h3-tip strong{display:block;font-size:13px}.h3-tip span{color:var(--mu)}" +
+    ".h3-card{position:absolute;right:32px;bottom:8px;width:min(250px,calc(100% - 16px));padding:12px 14px;border-radius:12px;" +
+    "background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--ln);" +
+    "box-shadow:0 12px 36px rgba(0,0,0,.5);font-size:12.5px;line-height:1.45;color:var(--ink)}" +
+    ".h3-card[hidden]{display:none}" +
+    ".h3-card .t{display:block;margin:0 24px 4px 0;font-size:14px;font-weight:700;letter-spacing:-.01em}" +
+    ".h3-card .m{color:var(--mu)}" +
+    ".h3-card .x{position:absolute;top:8px;right:8px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;" +
+    "color:var(--mu);font:inherit;font-size:18px;line-height:1;cursor:pointer}.h3-card .x:hover{color:var(--ink)}" +
+    ".h3-card .rows{display:grid;gap:3px;margin-top:8px}" +
+    ".h3-card .r{display:flex;justify-content:space-between;gap:10px}" +
+    ".h3-card .r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".h3-card .r b{color:var(--gold);font-variant-numeric:tabular-nums}" +
+    ".h3-card .go{margin-top:10px;width:100%;height:32px;border:1px solid var(--ln);border-radius:9px;background:var(--sf2);" +
+    "color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s}" +
+    ".h3-card .go:hover{border-color:var(--gold)}" +
+    ".hero-badge,.hero h1,.hero .sub{position:relative;z-index:1}" +
+    "@media(max-width:960px){#hero3d{position:relative;top:auto;right:auto;width:100%;height:280px;margin:8px 0 0}.h3-cap{right:0}.h3-card{right:8px}}" +
+    "@media print{#hero3d,.h3-tip{display:none!important}}";
+  document.head.appendChild(st);
+
+  /* ── контейнер ─────────────────────────────────────────── */
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
+  var host = el("div"); host.id = "hero3d";
+  host.setAttribute("role", "img");
+  host.setAttribute("aria-label", "3D-модель кампуса СКГМИ: чем выше и ярче корпус, тем больше студентов не знают об услугах вуза. Те же данные есть в списке ниже.");
+  var stage = el("div", "h3-stage");
+  var cap = el("div", "h3-cap");
+  cap.title = "Высота показывает, чем корпуса отличаются друг от друга. Точные проценты — в подсказке и в списке ниже.";
+  cap.appendChild(el("i"));
+  cap.appendChild(el("span", "", "выше и ярче — больше слепая зона · нажмите на корпус" + (C.demo ? " · демо-данные" : "")));
+  var card = el("div", "h3-card"); card.hidden = true;
+  var cardX = el("button", "x", "×"); cardX.type = "button"; cardX.setAttribute("aria-label", "Закрыть");
+  var cardT = el("span", "t"), cardB = el("div");
+  card.appendChild(cardX); card.appendChild(cardT); card.appendChild(cardB);
+  host.appendChild(stage); host.appendChild(cap); host.appendChild(card);
+  anchor.insertAdjacentElement("afterend", host);
+
+  var renderer;
+  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (err) { host.parentNode.removeChild(host); return; }
+  renderer.setClearColor(0x000000, 0);
+  stage.appendChild(renderer.domElement);
+
+  var scene = new T.Scene(), world = new T.Group();
+  scene.add(world);
+  var camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
+  var look0 = new T.Vector3(0, 0.3, 0.1), look = new T.Vector3(), lookF = new T.Vector3();
+
+  /* ── геометрия: SVG-координаты → сцена (x вправо, z вниз по карте) ── */
+  function parse(s) {
+    return s.trim().split(/\s+/).map(function (p) {
+      var a = p.split(",");
+      return [(+a[0] - CX) / K, (CY - +a[1]) / K];
+    });
+  }
+  function shapeOf(pts) {
+    var sh = new T.Shape();
+    pts.forEach(function (p, i) { if (i) sh.lineTo(p[0], p[1]); else sh.moveTo(p[0], p[1]); });
+    sh.closePath();
+    return sh;
+  }
+
+  /* земля: плита по контуру кампуса + золотая линия по краю */
+  var outline = parse(C.outline);
+  var gGeo = new T.ExtrudeGeometry(shapeOf(outline), { depth: 0.12, bevelEnabled: false });
+  gGeo.rotateX(-Math.PI / 2); gGeo.translate(0, -0.13, 0);
+  world.add(new T.Mesh(gGeo, new T.MeshStandardMaterial({ color: 0x131b2b, roughness: 0.95, metalness: 0 })));
+  world.add(new T.LineLoop(
+    new T.BufferGeometry().setFromPoints(outline.map(function (p) { return new T.Vector3(p[0], -0.008, -p[1]); })),
+    new T.LineBasicMaterial({ color: 0xE8A020, transparent: true, opacity: 0.55 })));
+  var grid = new T.GridHelper(18, 36, 0x2a3b57, 0x1b2638);
+  grid.position.y = -0.14; grid.material.transparent = true; grid.material.opacity = 0.5;
+  world.add(grid);
+
+  /* стадион: эллипс, как на карте (cx, cy, rx, ry) */
+  var sx = (C.stadium[0] - CX) / K, sz = (C.stadium[1] - CY) / K, srx = C.stadium[2] / K, srz = C.stadium[3] / K;
+  function ring(scale, op) {
+    var pts = [], i, a;
+    for (i = 0; i < 96; i++) { a = i / 96 * Math.PI * 2; pts.push(new T.Vector3(sx + Math.cos(a) * srx * scale, 0.012, sz + Math.sin(a) * srz * scale)); }
+    return new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0x3D82F5, transparent: true, opacity: op }));
+  }
+  world.add(ring(1, 0.75)); world.add(ring(0.72, 0.3));
+  var sFill = new T.Mesh(new T.CircleGeometry(1, 64), new T.MeshBasicMaterial({ color: 0x3D82F5, transparent: true, opacity: 0.08, depthWrite: false }));
+  sFill.rotation.x = -Math.PI / 2; sFill.scale.set(srx, srz, 1); sFill.position.set(sx, 0.008, sz);
+  world.add(sFill);
+
+  /* ── корпуса: единичная высота, реальная задаётся scale.y ── */
+  var studyKeys = {}, titles = {};
+  (C.buildings || []).forEach(function (b) { titles[b.key] = b.title; studyKeys[b.key] = !!b.study; });
+  var cLow = new T.Color(0x2f4a78), cHigh = new T.Color(0xE8A020), cMute = new T.Color(0x3a4b66), cWhite = new T.Color(0xffffff);
+  var tmpA = new T.Color(), tmpB = new T.Color();
+  var bm = [], meshes = [];
+  Object.keys(C.shapes).forEach(function (key) {
+    var sh = C.shapes[key];
+    var geo = new T.ExtrudeGeometry(shapeOf(parse(sh[0])), { depth: 1, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    var mat = new T.MeshStandardMaterial({ color: 0x1a2332, emissive: 0x3a4b66, emissiveIntensity: 0.1, roughness: 0.55, metalness: 0.15 });
+    var mesh = new T.Mesh(geo, mat);
+    var emat = new T.LineBasicMaterial({ color: 0x5a6b86, transparent: true, opacity: 0.3 });
+    mesh.add(new T.LineSegments(new T.EdgesGeometry(geo, 25), emat));
+    var bx = (sh[1][0] - CX) / K;
+    var rec = {
+      key: key, mesh: mesh, mat: mat, emat: emat, bx: bx, bz: (sh[1][1] - CY) / K, hov: 0,
+      title: titles[key] || ("Корпус " + key), study: !!studyKeys[key],
+      row: null, has: false,
+      hT: 0.2, tT: 0, kT: 0, hCur: 0.2, tCur: 0, kCur: 0,
+      delay: 0.15 + (bx + 5) / 10 * 0.9
+    };
+    mesh.userData.rec = rec;
+    world.add(mesh); bm.push(rec); meshes.push(mesh);
+  });
+
+  /* ── данные: ровно то, что показывает сайт ─────────────── */
+  function curS() { return live && state.view === "building" ? state.s : "all"; }
+  function word() { return live && state.m === "unused" ? "не пользуются" : "не знают"; }
+  function svcName() {
+    var s = curS(); if (s === "all") return null;
+    var f = (C.services || []).filter(function (x) { return x.key === s; })[0];
+    return f ? f.title : null;
+  }
+  function rowsFor() {
+    if (live) return compute("building", state.m, curS(), state.w);
+    var g = ((C.data || {}).all || {}).building || {};      /* запасной вариант: все волны, «не знают» */
+    return Object.keys(g).map(function (k) {
+      var b = g[k], n = 0, u = 0;
+      Object.keys(b.cells || {}).forEach(function (s) { n += b.cells[s][0]; u += b.cells[s][1]; });
+      var ok = b.n >= MIN_N && n > 0;
+      return { key: k, ok: ok, n: ok ? b.n : 0, sel: ok ? Math.round(100 * u / n) : null, cells: [] };
+    });
+  }
+  function snap() {
+    bm.forEach(function (b) { b.hCur = b.hT; b.tCur = b.tT; b.kCur = b.kT; });
+    fCur = fT;
+  }
+  function update() {
+    var byKey = {}, lo = 1e9, hi = -1e9;
+    rowsFor().forEach(function (r) { byKey[r.key] = r; });
+    bm.forEach(function (b) {
+      var r = byKey[b.key];
+      b.row = r || null;
+      b.has = !!(r && r.ok && r.sel !== null);
+      if (b.has) { lo = Math.min(lo, r.sel); hi = Math.max(hi, r.sel); }
+    });
+    bm.forEach(function (b) {
+      if (b.has) { b.tT = hi > lo ? (b.row.sel - lo) / (hi - lo) : 0.6; b.hT = 0.42 + b.tT * 1.25; b.kT = 1; }
+      else { b.tT = 0; b.hT = 0.2; b.kT = 0; }
+    });
+    if (focus) fillCard();
+    if (reduce) { snap(); frame(0); }
+  }
+
+  /* ── сканирующий луч ───────────────────────────────────── */
+  var cv = document.createElement("canvas"); cv.width = 8; cv.height = 128;
+  var cx2 = cv.getContext("2d"), grd = cx2.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, "rgba(245,200,66,0)"); grd.addColorStop(1, "rgba(232,160,32,0.55)");
+  cx2.fillStyle = grd; cx2.fillRect(0, 0, 8, 128);
+  var beam = new T.Group();
+  var wall = new T.Mesh(new T.PlaneGeometry(7.6, 2.6),
+    new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+  wall.rotation.y = Math.PI / 2; wall.position.y = 1.3;
+  beam.add(wall);
+  beam.add(new T.Line(
+    new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.015, -3.8), new T.Vector3(0, 0.015, 3.8)]),
+    new T.LineBasicMaterial({ color: 0xF5C842, transparent: true, opacity: 0.9 })));
+  world.add(beam);
+
+  /* ── свет ──────────────────────────────────────────────── */
+  scene.add(new T.AmbientLight(0x6f86b0, 0.6));
+  var sun = new T.DirectionalLight(0xbcd0ff, 0.85); sun.position.set(-4, 8, 5); scene.add(sun);
+  var glow = new T.PointLight(0xE8A020, 1.4, 10, 1.6); glow.position.set(0, 1.8, 0); scene.add(glow);
+
+  /* ── частицы ───────────────────────────────────────────── */
+  var N = 140, pp = new Float32Array(N * 3), pv = new Float32Array(N), i;
+  for (i = 0; i < N; i++) {
+    pp[i * 3] = (Math.random() - 0.5) * 11; pp[i * 3 + 1] = Math.random() * 3.2; pp[i * 3 + 2] = (Math.random() - 0.5) * 8.4;
+    pv[i] = 0.12 + Math.random() * 0.25;
+  }
+  var pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(pp, 3));
+  world.add(new T.Points(pg, new T.PointsMaterial({ color: 0xF5C842, size: 0.045, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending })));
+
+  /* ── размеры и камера ──────────────────────────────────── */
+  var W = 1, H = 1, px = 0, py = 0, tpx = 0, tpy = 0;
+  var focus = null, fT = 0, fCur = 0;                      /* фокус на корпусе и его плавное значение 0..1 */
+  function resize() {
+    var r = host.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H; camera.updateProjectionMatrix();
+  }
+  function placeCamera(t) {
+    var R = 17.5 * Math.max(1, 1.7 / (W / H)) * (1 - 0.42 * fCur);
+    var sway = reduce ? 0 : Math.sin(t * 0.17) * 0.16 * (1 - fCur);
+    var az = 0.52 + sway + px * 0.28 * (1 - 0.5 * fCur);
+    var el = 0.7 + py * 0.08;
+    if (focus) lookF.set(focus.bx, focus.hCur * 0.5, focus.bz); else lookF.copy(look0);
+    look.copy(look0).lerp(lookF, fCur);
+    camera.position.set(look.x + R * Math.sin(az) * Math.cos(el), look.y + R * Math.sin(el), look.z + R * Math.cos(az) * Math.cos(el));
+    camera.lookAt(look);
+    /* при фокусе сдвигаем картинку влево, чтобы корпус не прятался под карточкой справа */
+    var sh = (W < 500 ? 0.26 : 0.2) * W * fCur;
+    if (Math.abs(sh) > 0.01) camera.setViewOffset(W, H, sh, 0, W, H);
+    else if (camera.view) { camera.clearViewOffset(); }
+  }
+
+  /* ── подсказка при наведении ───────────────────────────── */
+  var tip = el("div", "h3-tip"); tip.hidden = true;
+  document.body.appendChild(tip);
+  function valueLine(b) {
+    if (!b.study) return "не учебный корпус, в опросе не участвует";
+    if (!b.has) return "мало ответов (меньше " + MIN_N + "), данные скрыты";
+    var s = svcName();
+    return (s ? s + ": " + b.row.sel + "% " + word() : "в среднем " + word() + ": " + b.row.sel + "%") + (b.row.n ? " · ответили " + b.row.n : "");
+  }
+  function showTip(b, e) {
+    tip.textContent = "";
+    tip.appendChild(el("strong", "", b.title)); tip.appendChild(el("span", "", valueLine(b)));
+    tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = Math.max(8, Math.min(e.clientY + 16, window.innerHeight - tip.offsetHeight - 8)) + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+
+  /* ── карточка выбранного корпуса ───────────────────────── */
+  function goList(b) {
+    if (live && state.view !== "building") {
+      var vb = document.querySelector('[data-view="building"]'); if (vb) vb.click();
+    }
+    var target = null;
+    Array.prototype.forEach.call(document.querySelectorAll("#content ol li"), function (li) {
+      var s = li.querySelector("strong");
+      if (s && s.textContent === b.title) target = li;
+    });
+    target = target || document.getElementById("content");
+    if (!target) return;
+    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    if (target.tagName === "LI") {
+      target.style.transition = "background .4s"; target.style.background = "rgba(232,160,32,.22)";
+      setTimeout(function () { target.style.background = ""; }, 2400);
+    }
+  }
+  function fillCard() {
+    var b = focus; if (!b) return;
+    cardT.textContent = b.title;
+    cardB.textContent = "";
+    cardB.appendChild(el("div", "m", valueLine(b)));
+    if (b.study && b.has) {
+      var worst = [];
+      (b.row.cells || []).forEach(function (c, k) { if (c && c.p !== null && C.services[k]) worst.push({ t: C.services[k].title, p: c.p }); });
+      worst.sort(function (x, y) { return y.p - x.p; });
+      if (worst.length) {
+        cardB.appendChild(el("div", "m", "Хуже всего " + (word() === "не знают" ? "известно:" : "используется:")));
+        var rows = el("div", "rows");
+        worst.slice(0, 3).forEach(function (w) {
+          var r = el("div", "r"); r.appendChild(el("span", "", w.t)); r.appendChild(el("b", "", w.p + "%")); rows.appendChild(r);
+        });
+        cardB.appendChild(rows);
+      }
+      var go = el("button", "go", "Показать в списке"); go.type = "button";
+      go.addEventListener("click", function () { goList(b); });
+      cardB.appendChild(go);
+    }
+  }
+  function focusOn(b) {
+    focus = b; fT = 1; card.hidden = false; host.classList.add("h3-open");
+    fillCard(); hideTip();
+    if (reduce) { snap(); frame(0); }
+  }
+  function unfocus() {
+    if (!focus) return;
+    focus = null; fT = 0; card.hidden = true; host.classList.remove("h3-open");
+    if (reduce) { snap(); frame(0); }
+  }
+  cardX.addEventListener("click", function (e) { e.stopPropagation(); unfocus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") unfocus(); });
+
+  /* ── кадр ──────────────────────────────────────────────── */
+  var clock = 0, hovered = null, pickPending = false, lastE = null;
+  var mouse = new T.Vector2(), ray = new T.Raycaster();
+  function ease(x) { return 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3); }
+  function setMouse(e) {
+    var r = host.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+    mouse.set(nx * 2 - 1, -(ny * 2 - 1));
+    return [nx, ny];
+  }
+  function hit() {
+    ray.setFromCamera(mouse, camera);
+    var h = ray.intersectObjects(meshes, false)[0];
+    return h ? h.object.userData.rec : null;
+  }
+  function pick() {
+    hovered = hit();
+    host.style.cursor = hovered ? "pointer" : "";
+    if (hovered && hovered !== focus && lastE) showTip(hovered, lastE); else hideTip();
+  }
+  function frame(dt) {
+    clock += dt;
+    var kk = 1 - Math.exp(-dt * 6), kf = 1 - Math.exp(-dt * 4.5);
+    px += (tpx - px) * 0.05; py += (tpy - py) * 0.05;
+    fCur += (fT - fCur) * kf;
+    var beamX = reduce ? 1.2 : Math.sin(clock * 0.55) * 5.2;
+    beam.position.x = beamX; glow.position.set(beamX, 1.8, 0);
+    if (pickPending) { pick(); pickPending = false; }
+    bm.forEach(function (b) {
+      b.hCur += (b.hT - b.hCur) * kk; b.tCur += (b.tT - b.tCur) * kk; b.kCur += (b.kT - b.kCur) * kk;
+      tmpA.copy(cLow).lerp(cHigh, b.tCur);
+      tmpB.copy(cMute).lerp(tmpA, b.kCur);
+      b.mat.emissive.copy(tmpB); b.mat.color.copy(tmpB).multiplyScalar(0.45);
+      b.emat.color.copy(tmpB).lerp(cWhite, 0.25);
+      var d = b.bx - beamX;
+      var pulse = reduce ? 0.35 : Math.exp(-d * d * 1.2);
+      var grow = reduce ? 1 : ease((clock - b.delay) / 1.1);
+      var dim = focus && b !== focus ? 1 - 0.55 * fCur : 1;
+      b.hov += ((b === hovered || b === focus ? 1 : 0) - b.hov) * 0.18;
+      var base = 0.05 + (0.07 + 0.38 * b.tCur) * b.kCur;
+      b.mesh.scale.y = Math.max(0.001, grow * b.hCur) * (1 + 0.07 * pulse);
+      b.mat.emissiveIntensity = (base + pulse * 0.85) * dim + b.hov * 0.5;
+      b.emat.opacity = (0.22 + pulse * 0.6) * dim + b.hov * 0.4;
+    });
+    if (!reduce) {
+      for (var j = 0; j < N; j++) {
+        pp[j * 3 + 1] += pv[j] * dt;
+        if (pp[j * 3 + 1] > 3.4) pp[j * 3 + 1] = 0;
+      }
+      pg.attributes.position.needsUpdate = true;
+    }
+    placeCamera(clock);
+    renderer.render(scene, camera);
+  }
+
+  /* ── цикл: стоит, пока блок не виден или вкладка скрыта ── */
+  var running = false, visible = true, raf = 0, prev = 0;
+  function tick(now) {
+    raf = 0; if (!running) return;
+    frame(Math.min(0.05, (now - prev) / 1000)); prev = now;
+    raf = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (reduce || running || !visible || document.hidden) return;
+    running = true; prev = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) start(); else stop(); }).observe(host);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else start(); });
+
+  /* ── ввод ──────────────────────────────────────────────── */
+  function onCard(e) { return !!(e.target && e.target.closest && e.target.closest(".h3-card")); }
+  function onPoint(e) {
+    if (onCard(e)) { hovered = null; hideTip(); return; }
+    var n = setMouse(e);
+    if (e.pointerType !== "touch") { tpx = n[0] * 2 - 1; tpy = n[1] * 2 - 1; }
+    lastE = e; pickPending = true;
+    if (reduce) frame(0);
+  }
+  host.addEventListener("pointermove", onPoint);
+  host.addEventListener("pointerdown", function (e) {
+    onPoint(e);
+    if (e.pointerType === "touch") setTimeout(function () { hovered = null; hideTip(); if (reduce) frame(0); }, 2500);
+  });
+  host.addEventListener("pointerleave", function () {
+    tpx = tpy = 0; hovered = null; pickPending = false; hideTip(); host.style.cursor = ""; if (reduce) frame(0);
+  });
+  host.addEventListener("click", function (e) {
+    if (onCard(e)) return;
+    setMouse(e);
+    var b = hit();
+    if (b && b !== focus) focusOn(b); else unfocus();
+  });
+
+  /* ── связь с сайтом: пересчёт после каждого render() ───── */
+  if (live && typeof render === "function") {
+    var prevRender = render;
+    window.render = render = function () {
+      var r = prevRender.apply(this, arguments);
+      try { update(); } catch (err) {}
+      return r;
+    };
+  }
+
+  if ("ResizeObserver" in window) new ResizeObserver(function () { resize(); if (reduce) frame(0); }).observe(host);
+  else window.addEventListener("resize", function () { resize(); if (reduce) frame(0); });
+  resize();
+  update(); snap();                                         /* стартовое состояние без перелёта */
+  frame(0); start();
+})();
+</script>
+<!-- ═══ конец 3D-блока ═══ -->
+
 </body></html>
