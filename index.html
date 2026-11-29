@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Слепые зоны · СКГМИ (ГТУ)</title>
+<style>
+/* ── переменные ──────────────────────────────────────────── */
+:root {
+  --bg:    #0D1117;
+  --bg2:   #111827;
+  --sf:    #1A2236;
+  --sf2:   #1F2D42;
+  --ink:   #E8EFF8;
+  --mu:    #8096B4;
+  --ln:    #243046;
+  --gold:  #E8A020;
+  --gold2: #F5C842;
+  --blue:  #3D82F5;
+  --hot:   #FF5858;
+  --glass: rgba(26,34,54,.72);
+  --radius:16px;
+  color-scheme: dark;
+}
+/* ── base ─────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font:15px/1.6 Inter,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+/* ── animated gradient background ───────────────────────── */
+#grad-bg{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(232,160,32,.13) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(61,130,245,.12) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(99,102,241,.08) 0%, transparent 60%),
+    #0D1117;
+  animation:bgshift 12s ease-in-out infinite alternate;
+}
+@keyframes bgshift{
+  0%  {background-position:0% 0%, 100% 100%, 50% 50%}
+  25% {background-position:30% 20%, 70% 60%, 60% 40%}
+  50% {background-position:60% 50%, 20% 20%, 80% 70%}
+  75% {background-position:20% 80%, 80% 30%, 30% 60%}
+  100%{background-position:80% 20%, 10% 90%, 70% 30%}
+}
+/* ── aurora blobs ────────────────────────────────────────── */
+#aurora{
+  position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+}
+.blob{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:.18;
+  animation:blobmove ease-in-out infinite alternate;
+}
+.blob-1{width:600px;height:400px;background:#E8A020;top:-100px;left:-150px;animation-duration:14s}
+.blob-2{width:500px;height:500px;background:#3D82F5;bottom:-120px;right:-100px;animation-duration:18s}
+.blob-3{width:400px;height:300px;background:#6366F1;top:40%;left:40%;animation-duration:11s;animation-delay:-5s}
+.blob-4{width:350px;height:350px;background:#E8A020;bottom:20%;left:10%;animation-duration:16s;animation-delay:-8s}
+@keyframes blobmove{
+  0%  {transform:translate(0,0) scale(1)}
+  33% {transform:translate(60px,-40px) scale(1.1)}
+  66% {transform:translate(-40px,60px) scale(.92)}
+  100%{transform:translate(80px,30px) scale(1.05)}
+}
+/* ── particles ───────────────────────────────────────────── */
+#particles{
+  position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;
+}
+.pt{
+  position:absolute;border-radius:50%;opacity:.22;
+  animation:float linear infinite;
+}
+@keyframes float{
+  0%  {transform:translateY(100vh) scale(0) rotate(0deg)}
+  10% {opacity:.22}
+  90% {opacity:.22}
+  100%{transform:translateY(-20vh) scale(1) rotate(360deg);opacity:0}
+}
+/* ── layout ───────────────────────────────────────────────── */
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px;position:relative;z-index:2}
+/* ── hero header ─────────────────────────────────────────── */
+.hero{
+  padding:64px 0 40px;
+  position:relative;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(232,160,32,.12);border:1px solid rgba(232,160,32,.35);
+  border-radius:999px;padding:5px 14px;
+  font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:20px;
+}
+.hero-badge span{
+  width:6px;height:6px;border-radius:50%;background:var(--gold);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+h1{
+  font-size:clamp(30px,5vw,52px);
+  font-weight:800;letter-spacing:-.04em;line-height:1.08;
+  background:linear-gradient(135deg,#E8EFF8 30%,#E8A020 70%,#F5C842 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:14px;
+}
+.sub{
+  color:var(--mu);font-size:17px;max-width:68ch;line-height:1.55;
+}
+.sub b{color:var(--gold)}
+/* ── stats row ───────────────────────────────────────────── */
+.stats{
+  display:flex;gap:16px;flex-wrap:wrap;margin:32px 0 8px;
+}
+.stat{
+  background:var(--sf);border:1px solid var(--ln);border-radius:14px;
+  padding:18px 24px;flex:1;min-width:150px;
+  position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s;
+  cursor:default;
+}
+.stat:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.stat::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,160,32,.15) 0%,transparent 70%);
+}
+.stat-val{
+  font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;
+  color:var(--gold);line-height:1;
+}
+.stat-lbl{font-size:13px;color:var(--mu);margin-top:4px}
+/* ── controls bar ────────────────────────────────────────── */
+.bar{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  margin:28px 0 18px;
+  padding:16px 20px;
+  background:var(--sf);border:1px solid var(--ln);border-radius:var(--radius);
+  backdrop-filter:blur(12px);
+}
+.seg{
+  display:inline-flex;padding:3px;
+  border:1px solid var(--ln);border-radius:10px;
+  background:rgba(255,255,255,.03);
+}
+.seg a{
+  padding:7px 16px;border-radius:7px;text-decoration:none;
+  color:var(--mu);font-size:13px;font-weight:600;
+  transition:all .2s;white-space:nowrap;
+}
+.seg a:hover{color:var(--ink)}
+.seg a[aria-current="true"]{
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#0D1117;
+}
+select{
+  height:36px;border:1px solid var(--ln);border-radius:9px;
+  background:var(--sf2);color:var(--ink);
+  padding:0 32px 0 12px;font:inherit;font-size:13px;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238096B4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+  cursor:pointer;transition:border-color .2s;
+}
+select:hover,select:focus{border-color:var(--gold);outline:none}
+/* ── card base ───────────────────────────────────────────── */
+.card{
+  background:var(--sf);border:1px solid var(--ln);border-radius:var(--radius);
+  position:relative;overflow:hidden;
+  transition:box-shadow .3s;
+}
+.card:hover{box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(232,160,32,.5),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.card:hover::after{opacity:1}
+/* ── table ───────────────────────────────────────────────── */
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:920px}
+thead tr{
+  background:linear-gradient(180deg,var(--sf2),var(--sf));
+}
+th,td{
+  padding:11px 9px;text-align:center;border-bottom:1px solid var(--ln);
+  font-variant-numeric:tabular-nums;
+}
+th{
+  font-size:11px;font-weight:700;color:var(--mu);vertical-align:bottom;
+  min-width:94px;line-height:1.3;text-transform:uppercase;letter-spacing:.04em;
+  position:sticky;top:0;z-index:2;background:var(--sf2);
+}
+th:first-child{text-align:left;padding-left:20px;min-width:180px}
+td:first-child{
+  text-align:left;position:sticky;left:0;background:var(--sf);
+  min-width:180px;padding-left:20px;
+  font-weight:700;font-size:14px;
+  border-right:1px solid var(--ln);
+}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:rgba(255,255,255,.02)}
+tr:hover td:first-child{background:var(--sf2)}
+td.v{
+  font-weight:700;font-size:14px;
+  transition:transform .15s;
+}
+td.v:hover{transform:scale(1.15)}
+td.na{color:var(--mu);font-weight:400}
+small.n{display:block;font-weight:400;font-size:11px;color:var(--mu);margin-top:2px}
+/* ── building map grid ───────────────────────────────────── */
+.grid{
+  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);
+  gap:20px;align-items:start;
+}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+/* ── SVG map ─────────────────────────────────────────────── */
+.map-wrap{padding:16px}
+svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
+.ground{fill:#192030;stroke:var(--ln);stroke-width:2}
+.stadium{fill:rgba(61,130,245,.08);stroke:rgba(61,130,245,.3);stroke-width:2;
+  animation:stadpulse 4s ease-in-out infinite}
+@keyframes stadpulse{0%,100%{stroke-opacity:.3}50%{stroke-opacity:.7}}
+.bld{stroke-width:1.5;transition:all .2s}
+.bld.off{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.1)}
+.bld.active{stroke:rgba(255,255,255,.5);filter:drop-shadow(0 0 6px currentColor)}
+.bld.nodata{fill:rgba(255,255,255,.03);stroke:var(--mu);stroke-dasharray:4 3}
+.bld-g:hover .bld{stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(232,160,32,.6))}
+.num{font-size:14px;font-weight:800;text-anchor:middle;dominant-baseline:middle;
+  fill:var(--ink);paint-order:stroke;stroke:rgba(13,17,23,.7);stroke-width:3px}
+.num.dim{fill:var(--mu);font-weight:500}
+.note{font-size:12px;fill:rgba(128,150,180,.5)}
+/* ── legend ──────────────────────────────────────────────── */
+.legend{
+  display:flex;align-items:center;gap:12px;
+  color:var(--mu);font-size:13px;padding:14px 18px;
+  border-top:1px solid var(--ln);
+}
+.legend i{
+  flex:0 0 160px;height:8px;border-radius:99px;
+  background:linear-gradient(90deg,var(--sf2),color-mix(in srgb,#E8A020 70%,var(--sf)));
+  border:1px solid var(--ln);
+}
+/* ── ranking / top list ──────────────────────────────────── */
+h2{
+  font-size:16px;font-weight:700;margin:0;padding:18px 20px 8px;
+  letter-spacing:-.02em;color:var(--ink);
+}
+.muted{color:var(--mu);font-size:13px;padding:0 20px 10px;margin:0}
+ol{list-style:none;counter-reset:r;padding:4px 0 6px}
+li{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:10px 20px;border-top:1px solid var(--ln);
+  transition:background .15s;counter-increment:r;
+}
+li:first-child{border-top:0}
+li:hover{background:rgba(255,255,255,.025)}
+li::before{
+  content:counter(r);
+  width:22px;height:22px;border-radius:6px;
+  background:rgba(232,160,32,.12);color:var(--gold);
+  font-size:11px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+li b{font-variant-numeric:tabular-nums;color:var(--gold);font-size:15px}
+li span{flex:1;font-size:13px;color:var(--mu)}
+li span strong{color:var(--ink);display:block;font-size:14px}
+/* ── pct badge ───────────────────────────────────────────── */
+.pct-pill{
+  display:inline-block;padding:3px 10px;border-radius:999px;
+  font-size:13px;font-weight:700;
+  background:rgba(232,160,32,.15);color:var(--gold);
+  border:1px solid rgba(232,160,32,.25);
+}
+/* ── empty / footer ──────────────────────────────────────── */
+.empty{
+  padding:48px 24px;text-align:center;color:var(--mu);
+  font-size:15px;
+}
+.empty svg{margin-bottom:12px;opacity:.4}
+footer{
+  color:var(--mu);font-size:13px;
+  padding:28px 0 56px;max-width:80ch;
+  border-top:1px solid var(--ln);margin-top:32px;padding-top:20px;
+  line-height:1.7;
+}
+footer a{color:var(--mu)}
+/* ── section title ───────────────────────────────────────── */
+.section-title{
+  display:flex;align-items:center;gap:12px;
+  margin:28px 0 14px;
+}
+.section-title h3{
+  font-size:20px;font-weight:700;letter-spacing:-.03em;
+}
+.section-title span{
+  padding:3px 10px;border-radius:6px;
+  background:rgba(61,130,245,.15);color:var(--blue);
+  font-size:12px;font-weight:600;
+}
+/* ── 3D tilt ─────────────────────────────────────────────── */
+.tilt{transform-style:preserve-3d;perspective:800px}
+/* ── grid overlay ────────────────────────────────────────── */
+#grid-overlay{
+  position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:
+    linear-gradient(rgba(232,160,32,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232,160,32,.03) 1px, transparent 1px);
+  background-size:60px 60px;
+  animation:gridpulse 8s ease-in-out infinite;
+}
+@keyframes gridpulse{
+  0%,100%{opacity:.6}
+  50%{opacity:1}
+}
+/* ── scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--ln);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--mu)}
+
+/* ── кнопки-переключатели, волны, выводы, темы, динамика, печать ── */
+:root{--good:#3FB27F;--bad:#FF5858}
+.seg button{padding:7px 16px;border-radius:7px;border:0;background:none;font:inherit;
+  color:var(--mu);font-size:13px;font-weight:600;transition:all .2s;white-space:nowrap;cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-current="true"]{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0D1117}
+.seg[hidden],form[hidden]{display:none}
+.tool{height:36px;padding:0 14px;border:1px solid var(--ln);border-radius:9px;background:var(--sf2);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s}
+.tool:hover{border-color:var(--gold)}
+.bar .sp{flex:1}
+.demo{display:inline-block;margin-left:10px;padding:2px 9px;border-radius:6px;font-size:11px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;background:rgba(61,130,245,.18);color:var(--blue);vertical-align:middle}
+footer button{background:none;border:0;color:var(--mu);font:inherit;text-decoration:underline;cursor:pointer}
+ul.concl{list-style:none;padding:6px 0}
+ul.concl li{display:block;padding:10px 20px;border-top:1px solid var(--ln);line-height:1.55;counter-increment:none}
+ul.concl li::before{display:none}
+ul.concl li:first-child{border-top:0}
+ul.concl li b{color:var(--gold);font-size:inherit}
+ul.recs li{border-top:1px solid var(--ln);color:var(--mu)}
+.pct-pill.good{background:rgba(63,178,127,.15);color:var(--good);border-color:rgba(63,178,127,.3)}
+.pct-pill.bad{background:rgba(255,88,88,.12);color:var(--bad);border-color:rgba(255,88,88,.3)}
+.bars{padding:6px 20px 4px;display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,210px) 1fr 34px;gap:12px;align-items:center;font-size:14px}
+.bar-t{height:10px;border-radius:99px;background:var(--sf2);overflow:hidden}
+.bar-t i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.bar-row b{text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.wrap{padding:0 16px}.hero{padding:40px 0 24px}.bar{padding:12px}
+  .bar-row{grid-template-columns:1fr 34px}.bar-t{grid-column:1/3;grid-row:2}}
+@media print{
+  :root{--bg:#fff;--bg2:#fff;--sf:#fff;--sf2:#f3f4f7;--ink:#14181f;--mu:#566074;--ln:#d6dbe4;--gold:#b87400;--gold2:#e0a020;--blue:#2459c8;color-scheme:light}
+  #grad-bg,#aurora,#particles,#grid-overlay,.bar,footer button,.hero-badge span{display:none!important}
+  body{background:#fff;font-size:12px}
+  h1{background:none;-webkit-text-fill-color:#14181f;color:#14181f}
+  .card,.stat{box-shadow:none!important;break-inside:avoid;transform:none!important}
+  .hero{padding:12px 0}.stats{margin:12px 0}
+  .scroll{overflow:visible}table{min-width:0;font-size:9px}th,td{padding:4px 3px;min-width:0!important}
+  td:first-child{position:static}th{position:static}
+  svg{filter:none}.num{stroke:#fff}
+  .bld.active{filter:none}
+}
+</style>
+</head>
+<body>
+<div id="grad-bg"></div><div id="grid-overlay"></div>
+<div id="aurora"><div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div><div class="blob blob-4"></div></div>
+<div id="particles"></div>
+<div class="wrap">
+<header class="hero">
+  <div class="hero-badge"><span></span>Аналитика вуза · СКГМИ (ГТУ)</div>
+  <h1>Слепые зоны вуза</h1>
+  <p class="sub">Какие услуги <b>СКГМИ (ГТУ)</b> студенты не знают или не используют — стипендии, кружки, психологическая помощь и другое.
+  Данные собираются анонимно через Telegram-бота.<span class="demo" id="demo-badge" hidden>демо-данные</span></p>
+  <div class="stats">
+    <div class="stat tilt"><div class="stat-val" id="cnt-total">0</div><div class="stat-lbl">студентов ответили</div></div>
+    <div class="stat tilt"><div class="stat-val" id="st-serv">0</div><div class="stat-lbl">услуг в опросе</div></div>
+    <div class="stat tilt"><div class="stat-val" id="st-fac">0</div><div class="stat-lbl">факультетов СКГМИ</div></div>
+    <div class="stat tilt"><div class="stat-val" id="st-min">0</div><div class="stat-lbl">мин. ответов для показа</div></div>
+  </div>
+</header>
+<div class="bar">
+  <div class="seg" role="tablist">
+    <button data-view="faculty">По факультетам</button>
+    <button data-view="building">По корпусам</button>
+  </div>
+  <div class="seg">
+    <button data-m="unaware" title="Не знали, что это есть">Не знают</button>
+    <button data-m="unused" title="Не знали или знали, но не пробовали">Не пользуются</button>
+  </div>
+  <div class="seg" id="wave-seg" hidden></div>
+  <form id="svc-form" style="margin:0" hidden onsubmit="return false">
+    <select id="svc" aria-label="Выбрать услугу"></select>
+  </form>
+  <span class="sp"></span>
+  <button class="tool" id="print" type="button" title="Откроется окно печати: выберите «Сохранить как PDF»">Отчёт в PDF</button>
+</div>
+<main>
+  <section id="concl"></section>
+  <section id="content"></section>
+  <section id="extra"></section>
+</main>
+<footer>
+  Данные показываются только для групп, где ответили минимум <span id="ft-min"></span> человек — чтобы нельзя было вычислить отдельного студента.
+  Сводка отражает мнение отвечавших, а не всех студентов.<span id="ft-demo" hidden> Сейчас показаны демонстрационные данные, а не результаты настоящего опроса.</span>
+  · <button id="dl" type="button">Скачать данные JSON</button>
+</footer>
+</div>
+<script>
+window.__CFG__ = {"uni":"СКГМИ (ГТУ)","min_n":5,"demo":true,"waves":[{"id":"1","n":279},{"id":"2","n":165}],"services":[{"key":"dean","title":"Деканат","info":"Деканаты находятся в учебных корпусах. Деканат ФИТЭТ: корпус №1, 2 этаж, тел. +7 (8672) 407-515, fit@skgmi-gtu.ru."},{"key":"study_office","title":"Учебная часть","info":"По вопросам учебного процесса обращайтесь в деканат своего факультета."},{"key":"eios","title":"ЭИОС (электронная среда)","info":"Электронная информационно-образовательная среда СКГМИ — eios.skgmi-gtu.ru."},{"key":"library","title":"Библиотека","info":"Библиотека СКГМИ: уточните расположение и режим работы на сайте вуза skgmi-gtu.ru."},{"key":"elib","title":"Электронная библиотека (ЭБС)","info":"Доступ к ЭБС предоставляется через деканат или библиотеку. Уточните логин и пароль."},{"key":"schedule","title":"Расписание занятий","info":"Расписание публикуется на сайте СКГМИ и в ЭИОС. Telegram-каналы факультетов также дублируют изменения."},{"key":"retake","title":"Пересдача и ликвидация задолженностей","info":"Порядок пересдач уточняйте в деканате. Комиссионная пересдача назначается деканом."},{"key":"transfer","title":"Перевод и восстановление","info":"По вопросам перевода и восстановления обращайтесь в учебный отдел или деканат."},{"key":"scholarship","title":"Стипендии и материальная поддержка","info":"По вопросам стипендий обращайтесь в деканат или бухгалтерию вуза."},{"key":"social_support","title":"Социальная поддержка и льготы","info":"Информацию о социальных льготах уточняйте в деканате или профкоме студентов."},{"key":"grant","title":"Гранты и именные стипендии","info":"Следите за объявлениями на сайте СКГМИ и досках в корпусах. Подробнее — в деканате."},{"key":"tax_deduct","title":"Налоговый вычет за обучение","info":"Справку об оплате обучения выдаёт бухгалтерия вуза. Вычет оформляется в налоговой по месту регистрации."},{"key":"dorm","title":"Общежитие","info":"Общежитие СКГМИ: ул. Николаева, 42. Тел.: +7 (8672) 407-016."},{"key":"canteen","title":"Столовая и буфеты","info":"Столовые и буфеты работают в учебных корпусах. Уточните расписание у коменданта корпуса."},{"key":"med","title":"Медпункт и здравпункт","info":"Медпункт СКГМИ находится на территории кампуса. Уточните расположение на сайте вуза."},{"key":"sport","title":"Спортивный комплекс","info":"Спортивные объекты СКГМИ расположены на территории кампуса, корп. 11 и стадион."},{"key":"sport_team","title":"Сборные и соревнования","info":"По вопросам участия в сборных обращайтесь на кафедру физического воспитания."},{"key":"culture","title":"Культурные мероприятия вуза","info":"Следите за анонсами на сайте СКГМИ и в официальных группах вуза в соцсетях."},{"key":"clubs","title":"Кружки и студенческие объединения","info":"Информацию о кружках и объединениях уточняйте в студенческом совете или деканате."},{"key":"science","title":"Научная деятельность","info":"По вопросам науки обращайтесь в научный отдел СКГМИ или на профильную кафедру."},{"key":"patent","title":"Публикации и патенты","info":"По вопросам публикаций и патентов консультируйтесь с научным руководителем или в НИЧ вуза."},{"key":"career","title":"Практика и трудоустройство","info":"Информация о практике и вакансиях — в разделе «Трудоустройство» на сайте СКГМИ."},{"key":"startups","title":"Предпринимательство и стартапы","info":"Следите за программами Росмолодёжи и Платформы НТИ. Уточняйте в деканате."},{"key":"psych","title":"Психологическая помощь","info":"Психолог вуза принимает по записи. Уточните время приёма в деканате."},{"key":"disability","title":"Поддержка студентов с ОВЗ","info":"По вопросам обучения с ОВЗ обращайтесь в деканат или учебный отдел вуза."},{"key":"ombudsman","title":"Студенческий омбудсмен и профком","info":"Студенческий профком и омбудсмен принимают обращения. Уточните контакты в деканате."},{"key":"foreign","title":"Международный отдел и обмен","info":"По вопросам международного обмена обращайтесь в международный отдел СКГМИ."},{"key":"military","title":"Военная кафедра / военный учебный центр","info":"Уточните наличие и условия поступления на военную кафедру в деканате или на сайте СКГМИ."},{"key":"digital","title":"Цифровые сервисы вуза","info":"Доступ к цифровым сервисам предоставляется при зачислении. Уточните у системного администратора факультета."},{"key":"admissions","title":"Приёмная комиссия","info":"г. Владикавказ, ул. Николаева, 44. Тел.: +7 (8672) 407-000, +7 (8672) 407-203. Пн–пт 09:00–18:00, сб 09:00–14:00."}],"faculties":[{"name":"Горно-геологический факультет","label":"Горно-геологический"},{"name":"Металлургический факультет","label":"Металлургический"},{"name":"Электромеханический факультет","label":"Электромеханический"},{"name":"Строительный факультет","label":"Строительный"},{"name":"Факультет информационных технологий и электронной техники","label":"ФИТЭТ"},{"name":"Экономический факультет","label":"Экономический"},{"name":"Юридический факультет","label":"Юридический"},{"name":"Факультет заочно-дистанционного обучения","label":"Заочно-дистанционного обучения"}],"buildings":[{"key":"1","title":"Учебный корпус №1","study":true},{"key":"2","title":"Учебный корпус №2","study":true},{"key":"3","title":"Учебный корпус №3","study":true},{"key":"4","title":"Учебный корпус №4","study":true},{"key":"5","title":"Учебный корпус №5","study":true},{"key":"6","title":"Учебный корпус №6","study":true},{"key":"7","title":"Учебный корпус №7","study":true},{"key":"8","title":"Учебный корпус №8","study":false},{"key":"9","title":"Учебный корпус №9","study":true},{"key":"10","title":"Учебный корпус №10","study":false},{"key":"11","title":"Учебно-спортивный корпус №11","study":false},{"key":"14","title":"Учебный корпус №14","study":true},{"key":"12","title":"Корпус 12","study":false},{"key":"13","title":"Корпус 13","study":false},{"key":"15","title":"Корпус 15","study":false},{"key":"16","title":"Корпус 16 (общежитие)","study":false},{"key":"17","title":"Корпус 17","study":false},{"key":"18","title":"Корпус 18","study":false},{"key":"19","title":"Корпус 19","study":false},{"key":"20","title":"Корпус 20","study":false},{"key":"21","title":"Корпус 21","study":false}],"other":{"key":"other","title":"Другое / не знаю / онлайн"},"shapes":{"14":["178,127 264,127 264,199 178,199",[221,164]],"5":["287,126 440,126 440,192 392,192 392,162 287,162",[345,144]],"20":["437,163 527,163 527,250 437,250",[482,207]],"8":["586,154 652,142 664,208 598,224",[625,184]],"9":["672,134 790,134 790,168 672,168",[731,151]],"15":["832,90 932,90 932,215 858,215 858,190 905,190 905,115 832,115",[918,150]],"4":["166,268 208,268 208,373 166,373",[187,320]],"21":["168,395 240,395 240,510 168,510",[204,452]],"3":["257,408 303,408 303,516 257,516",[280,462]],"6":["180,535 295,535 295,571 180,571",[237,553]],"1":["381,325 411,325 411,445 381,445",[396,385]],"19":["370,295 404,295 404,321 370,321",[387,308]],"2":["378,480 406,480 406,580 378,580",[392,530]],"10":["456,432 476,432 476,494 456,494",[466,463]],"11":["638,512 772,470 780,505 645,545",[709,507]],"12":["553,628 625,628 625,664 553,664",[589,646]],"16":["482,706 726,652 732,683 488,737",[607,695]],"7":["812,600 940,600 940,656 812,656",[876,628]],"13":["72,578 120,578 120,673 72,673",[96,625]],"17":["97,375 130,375 130,530 97,530",[113,452]],"18":["84,215 124,215 124,257 84,257",[104,236]]},"outline":"62,82 884,56 945,62 945,250 842,252 842,300 952,540 958,662 462,752 434,752 434,688 128,680 128,688 10,690 10,415 62,415","stadium":[640,358,150,95],"notes":[["ул. Тельмана",735,46],["ул. Николаева, 42–44",640,772],["стадион",640,362],["въезд",100,76],["вход",270,76],["вход",445,76],["центральный вход",440,770]],"counts":{"all":444,"1":279,"2":165},"data":{"all":{"faculty":{"Горно-геологический факультет":{"n":65,"cells":{"admissions":[54,8,23],"canteen":[54,6,28],"career":[65,8,27],"clubs":[65,11,28],"culture":[54,8,24],"dean":[65,13,32],"digital":[54,10,27],"disability":[54,6,26],"dorm":[65,14,35],"eios":[65,5,27],"elib":[54,16,24],"foreign":[54,11,30],"grant":[54,5,20],"library":[54,3,13],"med":[54,6,19],"military":[54,7,21],"ombudsman":[65,10,27],"patent":[54,4,23],"psych":[65,17,33],"retake":[54,9,20],"schedule":[54,10,33],"scholarship":[65,3,24],"science":[54,8,27],"social_support":[65,10,23],"sport":[65,10,31],"sport_team":[54,9,33],"startups":[54,11,25],"study_office":[54,11,29],"tax_deduct":[54,13,30],"transfer":[54,11,28]}},"Металлургический факультет":{"n":27,"cells":{"admissions":[21,4,12],"canteen":[21,1,10],"career":[27,3,13],"clubs":[27,6,12],"culture":[21,3,7],"dean":[27,8,15],"digital":[21,3,6],"disability":[21,4,9],"dorm":[27,2,8],"eios":[27,1,11],"elib":[21,3,7],"foreign":[21,1,8],"grant":[21,3,8],"library":[21,2,8],"med":[21,4,12],"military":[21,5,10],"ombudsman":[27,5,14],"patent":[21,3,11],"psych":[27,6,17],"retake":[21,5,7],"schedule":[21,1,5],"scholarship":[27,2,8],"science":[21,5,8],"social_support":[27,4,11],"sport":[27,3,12],"sport_team":[21,4,14],"startups":[21,3,10],"study_office":[21,2,10],"tax_deduct":[21,4,8],"transfer":[21,2,10]}},"Строительный факультет":{"n":80,"cells":{"admissions":[70,9,31],"canteen":[70,10,32],"career":[80,29,55],"clubs":[80,22,42],"culture":[70,12,36],"dean":[80,12,36],"digital":[70,8,32],"disability":[70,15,35],"dorm":[80,12,34],"eios":[80,4,22],"elib":[70,10,32],"foreign":[70,11,34],"grant":[70,12,34],"library":[70,10,31],"med":[70,13,28],"military":[70,9,36],"ombudsman":[80,12,32],"patent":[70,13,37],"psych":[80,10,37],"retake":[70,10,39],"schedule":[70,13,32],"scholarship":[80,9,38],"science":[70,7,31],"social_support":[80,12,32],"sport":[80,30,57],"sport_team":[70,6,22],"startups":[70,12,31],"study_office":[70,13,32],"tax_deduct":[70,15,33],"transfer":[70,13,27]}},"Факультет информационных технологий и электронной техники":{"n":33,"cells":{"admissions":[27,3,9],"canteen":[27,8,14],"career":[33,6,12],"clubs":[33,4,18],"culture":[27,2,10],"dean":[33,2,17],"digital":[27,4,13],"disability":[27,3,10],"dorm":[33,4,20],"eios":[33,4,17],"elib":[27,0,9],"foreign":[27,4,15],"grant":[27,4,17],"library":[27,1,12],"med":[27,6,14],"military":[27,5,13],"ombudsman":[33,4,12],"patent":[27,4,10],"psych":[33,5,14],"retake":[27,2,10],"schedule":[27,5,13],"scholarship":[33,4,11],"science":[27,13,19],"social_support":[33,3,11],"sport":[33,6,16],"sport_team":[27,1,11],"startups":[27,2,14],"study_office":[27,2,13],"tax_deduct":[27,2,11],"transfer":[27,4,12]}},"Экономический факультет":{"n":44,"cells":{"admissions":[36,7,20],"canteen":[36,7,15],"career":[44,9,25],"clubs":[44,6,21],"culture":[36,5,17],"dean":[44,6,20],"digital":[36,7,17],"disability":[36,7,18],"dorm":[44,4,18],"eios":[44,4,16],"elib":[36,5,14],"foreign":[36,5,16],"grant":[36,3,17],"library":[36,3,16],"med":[36,11,19],"military":[36,3,14],"ombudsman":[44,5,20],"patent":[36,8,17],"psych":[44,14,27],"retake":[36,6,19],"schedule":[36,9,13],"scholarship":[44,2,14],"science":[36,3,14],"social_support":[44,7,17],"sport":[44,6,22],"sport_team":[36,7,19],"startups":[36,5,13],"study_office":[36,5,20],"tax_deduct":[36,2,9],"transfer":[36,8,14]}},"Электромеханический факультет":{"n":105,"cells":{"admissions":[90,10,44],"canteen":[90,16,43],"career":[105,15,41],"clubs":[105,15,47],"culture":[90,10,38],"dean":[105,13,49],"digital":[90,11,35],"disability":[90,14,49],"dorm":[105,13,47],"eios":[105,10,45],"elib":[90,20,43],"foreign":[90,14,35],"grant":[90,15,38],"library":[90,9,32],"med":[90,14,47],"military":[90,18,55],"ombudsman":[105,13,45],"patent":[90,15,45],"psych":[105,40,75],"retake":[90,8,39],"schedule":[90,17,43],"scholarship":[105,8,39],"science":[90,15,35],"social_support":[105,17,49],"sport":[105,13,47],"sport_team":[90,12,36],"startups":[90,15,45],"study_office":[90,9,48],"tax_deduct":[90,13,42],"transfer":[90,13,47]}},"Юридический факультет":{"n":86,"cells":{"admissions":[76,22,39],"canteen":[76,11,33],"career":[86,14,36],"clubs":[86,14,33],"culture":[76,10,37],"dean":[86,15,44],"digital":[76,10,28],"disability":[76,17,39],"dorm":[86,12,36],"eios":[86,7,35],"elib":[76,13,31],"foreign":[76,15,42],"grant":[76,10,32],"library":[76,2,29],"med":[76,10,33],"military":[76,14,38],"ombudsman":[86,13,37],"patent":[76,10,33],"psych":[86,12,42],"retake":[76,12,34],"schedule":[76,10,28],"scholarship":[86,7,39],"science":[76,13,36],"social_support":[86,13,37],"sport":[86,16,39],"sport_team":[76,12,32],"startups":[76,11,34],"study_office":[76,14,40],"tax_deduct":[76,15,36],"transfer":[76,11,40]}}},"building":{"1":{"n":42,"cells":{"admissions":[33,4,12],"canteen":[33,9,18],"career":[42,8,18],"clubs":[42,7,24],"culture":[33,5,14],"dean":[42,4,22],"digital":[33,4,14],"disability":[33,5,12],"dorm":[42,4,23],"eios":[42,4,21],"elib":[33,0,11],"foreign":[33,4,16],"grant":[33,6,20],"library":[33,1,13],"med":[33,6,16],"military":[33,7,16],"ombudsman":[42,6,17],"patent":[33,6,13],"psych":[42,7,22],"retake":[33,5,14],"schedule":[33,5,14],"scholarship":[42,6,14],"science":[33,14,20],"social_support":[42,4,14],"sport":[42,9,22],"sport_team":[33,2,17],"startups":[33,3,16],"study_office":[33,2,15],"tax_deduct":[33,3,13],"transfer":[33,4,16]}},"14":{"n":84,"cells":{"admissions":[74,10,35],"canteen":[74,10,32],"career":[84,29,56],"clubs":[84,22,45],"culture":[74,12,36],"dean":[84,13,37],"digital":[74,9,34],"disability":[74,15,37],"dorm":[84,12,34],"eios":[84,4,24],"elib":[74,10,33],"foreign":[74,11,34],"grant":[74,12,35],"library":[74,10,31],"med":[74,13,28],"military":[74,9,36],"ombudsman":[84,13,35],"patent":[74,13,38],"psych":[84,10,38],"retake":[74,10,41],"schedule":[74,13,33],"scholarship":[84,9,40],"science":[74,8,32],"social_support":[84,12,32],"sport":[84,31,61],"sport_team":[74,6,23],"startups":[74,13,33],"study_office":[74,14,33],"tax_deduct":[74,16,36],"transfer":[74,13,28]}},"2":{"n":88,"cells":{"admissions":[77,12,36],"canteen":[77,15,35],"career":[88,14,39],"clubs":[88,14,35],"culture":[77,10,36],"dean":[88,12,37],"digital":[77,10,27],"disability":[77,15,44],"dorm":[88,12,35],"eios":[88,8,38],"elib":[77,17,29],"foreign":[77,13,36],"grant":[77,11,35],"library":[77,4,32],"med":[77,10,45],"military":[77,17,40],"ombudsman":[88,12,32],"patent":[77,8,35],"psych":[88,26,58],"retake":[77,10,36],"schedule":[77,13,33],"scholarship":[88,8,40],"science":[77,14,38],"social_support":[88,18,43],"sport":[88,12,35],"sport_team":[77,10,30],"startups":[77,13,32],"study_office":[77,15,45],"tax_deduct":[77,12,34],"transfer":[77,14,38]}},"3":{"n":36,"cells":{"admissions":[29,3,9],"canteen":[29,2,13],"career":[36,4,14],"clubs":[36,10,16],"culture":[29,5,12],"dean":[36,5,16],"digital":[29,5,17],"disability":[29,2,14],"dorm":[36,10,18],"eios":[36,5,16],"elib":[29,10,15],"foreign":[29,7,15],"grant":[29,3,12],"library":[29,2,7],"med":[29,2,9],"military":[29,4,8],"ombudsman":[36,4,14],"patent":[29,1,14],"psych":[36,6,13],"retake":[29,7,11],"schedule":[29,3,17],"scholarship":[36,2,15],"science":[29,3,14],"social_support":[36,3,8],"sport":[36,8,18],"sport_team":[29,8,21],"startups":[29,7,15],"study_office":[29,5,15],"tax_deduct":[29,7,14],"transfer":[29,7,16]}},"4":{"n":43,"cells":{"admissions":[38,13,23],"canteen":[38,5,18],"career":[43,7,17],"clubs":[43,8,17],"culture":[38,4,16],"dean":[43,10,27],"digital":[38,4,17],"disability":[38,7,17],"dorm":[43,7,20],"eios":[43,2,18],"elib":[38,6,18],"foreign":[38,8,23],"grant":[38,6,15],"library":[38,0,12],"med":[38,7,16],"military":[38,6,20],"ombudsman":[43,6,20],"patent":[38,5,15],"psych":[43,7,18],"retake":[38,8,16],"schedule":[38,5,14],"scholarship":[43,3,17],"science":[38,9,17],"social_support":[43,5,19],"sport":[43,7,22],"sport_team":[38,6,16],"startups":[38,5,20],"study_office":[38,6,20],"tax_deduct":[38,7,19],"transfer":[38,2,17]}},"5":{"n":33,"cells":{"admissions":[30,2,12],"canteen":[30,4,12],"career":[33,4,9],"clubs":[33,4,12],"culture":[30,5,15],"dean":[33,7,16],"digital":[30,6,13],"disability":[30,5,16],"dorm":[33,3,14],"eios":[33,3,13],"elib":[30,8,14],"foreign":[30,6,14],"grant":[30,4,12],"library":[30,4,8],"med":[30,5,14],"military":[30,5,17],"ombudsman":[33,3,17],"patent":[30,7,17],"psych":[33,14,20],"retake":[30,2,13],"schedule":[30,5,13],"scholarship":[33,1,10],"science":[30,4,9],"social_support":[33,3,12],"sport":[33,5,17],"sport_team":[30,7,14],"startups":[30,4,15],"study_office":[30,2,14],"tax_deduct":[30,4,15],"transfer":[30,5,19]}},"6":{"n":37,"cells":{"admissions":[29,5,16],"canteen":[29,3,14],"career":[37,5,16],"clubs":[37,4,20],"culture":[29,1,9],"dean":[37,2,19],"digital":[29,3,9],"disability":[29,4,15],"dorm":[37,5,17],"eios":[37,5,16],"elib":[29,4,16],"foreign":[29,3,9],"grant":[29,4,11],"library":[29,4,14],"med":[29,4,12],"military":[29,5,20],"ombudsman":[37,6,17],"patent":[29,5,16],"psych":[37,6,25],"retake":[29,2,11],"schedule":[29,4,14],"scholarship":[37,3,15],"science":[29,3,11],"social_support":[37,6,16],"sport":[37,5,15],"sport_team":[29,2,12],"startups":[29,5,16],"study_office":[29,1,14],"tax_deduct":[29,6,14],"transfer":[29,4,17]}},"7":{"n":81,"cells":{"admissions":[68,15,39],"canteen":[68,11,33],"career":[81,13,41],"clubs":[81,9,35],"culture":[68,8,31],"dean":[81,17,40],"digital":[68,13,29],"disability":[68,13,33],"dorm":[81,8,37],"eios":[81,4,29],"elib":[68,12,25],"foreign":[68,9,33],"grant":[68,6,27],"library":[68,5,24],"med":[68,17,32],"military":[68,8,30],"ombudsman":[81,13,38],"patent":[68,12,29],"psych":[81,28,52],"retake":[68,8,28],"schedule":[68,17,30],"scholarship":[81,3,24],"science":[68,10,30],"social_support":[81,15,36],"sport":[81,8,38],"sport_team":[68,10,35],"startups":[68,10,27],"study_office":[68,12,37],"tax_deduct":[68,10,27],"transfer":[68,13,28]}}}},"1":{"faculty":{"Горно-геологический факультет":{"n":41,"cells":{"admissions":[33,6,14],"canteen":[33,4,18],"career":[41,7,22],"clubs":[41,8,19],"culture":[33,8,18],"dean":[41,10,23],"digital":[33,7,17],"disability":[33,5,14],"dorm":[41,8,18],"eios":[41,4,16],"elib":[33,12,19],"foreign":[33,8,19],"grant":[33,3,13],"library":[33,2,7],"med":[33,5,12],"military":[33,5,14],"ombudsman":[41,6,19],"patent":[33,3,16],"psych":[41,16,26],"retake":[33,7,14],"schedule":[33,6,20],"scholarship":[41,3,14],"science":[33,5,17],"social_support":[41,7,14],"sport":[41,8,21],"sport_team":[33,8,22],"startups":[33,6,14],"study_office":[33,10,22],"tax_deduct":[33,10,20],"transfer":[33,8,17]}},"Металлургический факультет":{"n":17,"cells":{"admissions":[14,3,8],"canteen":[14,1,6],"career":[17,2,7],"clubs":[17,3,8],"culture":[14,1,5],"dean":[17,4,8],"digital":[14,2,4],"disability":[14,4,8],"dorm":[17,1,6],"eios":[17,1,7],"elib":[14,2,5],"foreign":[14,1,5],"grant":[14,3,5],"library":[14,2,5],"med":[14,4,9],"military":[14,3,7],"ombudsman":[17,5,12],"patent":[14,2,7],"psych":[17,5,10],"retake":[14,5,6],"schedule":[14,0,3],"scholarship":[17,1,5],"science":[14,4,6],"social_support":[17,4,8],"sport":[17,3,9],"sport_team":[14,4,9],"startups":[14,2,6],"study_office":[14,2,7],"tax_deduct":[14,4,6],"transfer":[14,2,5]}},"Строительный факультет":{"n":50,"cells":{"admissions":[43,4,19],"canteen":[43,7,19],"career":[50,24,38],"clubs":[50,14,25],"culture":[43,9,24],"dean":[50,8,22],"digital":[43,7,23],"disability":[43,13,23],"dorm":[50,8,19],"eios":[50,3,15],"elib":[43,6,21],"foreign":[43,8,20],"grant":[43,8,20],"library":[43,9,24],"med":[43,12,19],"military":[43,7,26],"ombudsman":[50,11,24],"patent":[43,7,22],"psych":[50,7,27],"retake":[43,6,27],"schedule":[43,9,23],"scholarship":[50,7,24],"science":[43,7,23],"social_support":[50,10,22],"sport":[50,24,41],"sport_team":[43,5,14],"startups":[43,8,20],"study_office":[43,10,22],"tax_deduct":[43,11,20],"transfer":[43,9,18]}},"Факультет информационных технологий и электронной техники":{"n":21,"cells":{"admissions":[17,3,5],"canteen":[17,6,9],"career":[21,3,8],"clubs":[21,2,12],"culture":[17,2,7],"dean":[21,2,12],"digital":[17,4,13],"disability":[17,2,7],"dorm":[21,4,12],"eios":[21,4,15],"elib":[17,0,6],"foreign":[17,3,10],"grant":[17,2,11],"library":[17,1,7],"med":[17,6,9],"military":[17,5,10],"ombudsman":[21,3,7],"patent":[17,3,8],"psych":[21,5,12],"retake":[17,0,7],"schedule":[17,5,10],"scholarship":[21,4,7],"science":[17,12,15],"social_support":[21,2,9],"sport":[21,6,12],"sport_team":[17,1,8],"startups":[17,2,10],"study_office":[17,2,7],"tax_deduct":[17,1,6],"transfer":[17,3,9]}},"Экономический факультет":{"n":28,"cells":{"admissions":[23,5,14],"canteen":[23,4,10],"career":[28,6,15],"clubs":[28,6,15],"culture":[23,2,10],"dean":[28,4,10],"digital":[23,5,8],"disability":[23,7,12],"dorm":[28,4,12],"eios":[28,4,11],"elib":[23,3,7],"foreign":[23,4,13],"grant":[23,3,10],"library":[23,2,10],"med":[23,9,13],"military":[23,3,10],"ombudsman":[28,4,14],"patent":[23,5,14],"psych":[28,10,19],"retake":[23,4,12],"schedule":[23,6,9],"scholarship":[28,1,10],"science":[23,2,8],"social_support":[28,6,9],"sport":[28,5,16],"sport_team":[23,4,11],"startups":[23,3,8],"study_office":[23,3,13],"tax_deduct":[23,1,4],"transfer":[23,6,10]}},"Электромеханический факультет":{"n":66,"cells":{"admissions":[55,6,29],"canteen":[55,10,25],"career":[66,10,25],"clubs":[66,11,29],"culture":[55,8,23],"dean":[66,9,33],"digital":[55,9,24],"disability":[55,8,24],"dorm":[66,12,32],"eios":[66,10,31],"elib":[55,15,27],"foreign":[55,10,27],"grant":[55,12,29],"library":[55,8,23],"med":[55,11,32],"military":[55,15,35],"ombudsman":[66,8,26],"patent":[55,13,32],"psych":[66,28,51],"retake":[55,3,23],"schedule":[55,11,27],"scholarship":[66,7,26],"science":[55,12,26],"social_support":[66,12,33],"sport":[66,11,27],"sport_team":[55,7,19],"startups":[55,13,32],"study_office":[55,5,32],"tax_deduct":[55,8,27],"transfer":[55,11,34]}},"Юридический факультет":{"n":54,"cells":{"admissions":[47,16,26],"canteen":[47,9,22],"career":[54,11,23],"clubs":[54,12,24],"culture":[47,8,22],"dean":[54,13,30],"digital":[47,8,18],"disability":[47,12,25],"dorm":[54,8,23],"eios":[54,6,23],"elib":[47,9,19],"foreign":[47,10,24],"grant":[47,8,19],"library":[47,2,20],"med":[47,6,18],"military":[47,11,23],"ombudsman":[54,9,26],"patent":[47,8,23],"psych":[54,8,28],"retake":[47,7,19],"schedule":[47,8,16],"scholarship":[54,7,29],"science":[47,9,25],"social_support":[54,8,22],"sport":[54,12,26],"sport_team":[47,9,22],"startups":[47,9,23],"study_office":[47,10,26],"tax_deduct":[47,12,23],"transfer":[47,9,28]}}},"building":{"1":{"n":26,"cells":{"admissions":[21,4,8],"canteen":[21,7,11],"career":[26,4,11],"clubs":[26,3,16],"culture":[21,3,9],"dean":[26,3,14],"digital":[21,4,14],"disability":[21,4,9],"dorm":[26,4,14],"eios":[26,4,18],"elib":[21,0,8],"foreign":[21,3,10],"grant":[21,4,13],"library":[21,1,7],"med":[21,6,10],"military":[21,6,12],"ombudsman":[26,5,11],"patent":[21,4,10],"psych":[26,7,17],"retake":[21,3,10],"schedule":[21,5,11],"scholarship":[26,5,8],"science":[21,13,16],"social_support":[26,3,10],"sport":[26,9,16],"sport_team":[21,2,12],"startups":[21,2,11],"study_office":[21,2,9],"tax_deduct":[21,2,7],"transfer":[21,3,11]}},"14":{"n":52,"cells":{"admissions":[45,5,21],"canteen":[45,7,19],"career":[52,24,39],"clubs":[52,14,26],"culture":[45,9,24],"dean":[52,9,23],"digital":[45,7,23],"disability":[45,13,23],"dorm":[52,8,19],"eios":[52,3,15],"elib":[45,6,21],"foreign":[45,8,20],"grant":[45,8,20],"library":[45,9,24],"med":[45,12,19],"military":[45,7,26],"ombudsman":[52,11,25],"patent":[45,7,23],"psych":[52,7,27],"retake":[45,6,28],"schedule":[45,9,24],"scholarship":[52,7,25],"science":[45,8,24],"social_support":[52,10,22],"sport":[52,25,43],"sport_team":[45,5,14],"startups":[45,9,21],"study_office":[45,11,23],"tax_deduct":[45,11,21],"transfer":[45,9,18]}},"2":{"n":54,"cells":{"admissions":[48,8,25],"canteen":[48,9,20],"career":[54,10,25],"clubs":[54,9,20],"culture":[48,8,22],"dean":[54,8,25],"digital":[48,6,19],"disability":[48,8,23],"dorm":[54,9,20],"eios":[54,8,25],"elib":[48,13,19],"foreign":[48,8,25],"grant":[48,8,22],"library":[48,4,21],"med":[48,9,31],"military":[48,11,25],"ombudsman":[54,8,21],"patent":[48,8,26],"psych":[54,18,35],"retake":[48,7,22],"schedule":[48,8,22],"scholarship":[54,7,27],"science":[48,9,23],"social_support":[54,14,27],"sport":[54,9,20],"sport_team":[48,9,19],"startups":[48,11,23],"study_office":[48,9,28],"tax_deduct":[48,8,22],"transfer":[48,12,30]}},"3":{"n":24,"cells":{"admissions":[19,2,6],"canteen":[19,1,8],"career":[24,3,11],"clubs":[24,8,11],"culture":[19,5,10],"dean":[24,3,12],"digital":[19,3,11],"disability":[19,2,8],"dorm":[24,6,10],"eios":[24,4,10],"elib":[19,7,12],"foreign":[19,5,9],"grant":[19,2,9],"library":[19,1,5],"med":[19,2,6],"military":[19,3,6],"ombudsman":[24,2,10],"patent":[19,1,9],"psych":[24,5,11],"retake":[19,6,9],"schedule":[19,1,10],"scholarship":[24,2,8],"science":[19,2,9],"social_support":[24,1,4],"sport":[24,6,12],"sport_team":[19,7,14],"startups":[19,5,10],"study_office":[19,5,13],"tax_deduct":[19,6,11],"transfer":[19,6,11]}},"4":{"n":28,"cells":{"admissions":[23,9,14],"canteen":[23,5,12],"career":[28,5,12],"clubs":[28,7,14],"culture":[23,3,9],"dean":[28,8,17],"digital":[23,4,10],"disability":[23,6,13],"dorm":[28,4,15],"eios":[28,1,11],"elib":[23,5,11],"foreign":[23,5,12],"grant":[23,5,10],"library":[23,0,9],"med":[23,4,8],"military":[23,5,11],"ombudsman":[28,4,14],"patent":[23,3,10],"psych":[28,4,14],"retake":[23,4,8],"schedule":[23,4,7],"scholarship":[28,3,14],"science":[23,7,13],"social_support":[28,2,13],"sport":[28,6,16],"sport_team":[23,3,11],"startups":[23,4,13],"study_office":[23,5,14],"tax_deduct":[23,7,12],"transfer":[23,2,10]}},"5":{"n":22,"cells":{"admissions":[20,1,9],"canteen":[20,2,8],"career":[22,4,7],"clubs":[22,4,8],"culture":[20,5,11],"dean":[22,5,13],"digital":[20,6,10],"disability":[20,3,7],"dorm":[22,3,10],"eios":[22,3,10],"elib":[20,5,9],"foreign":[20,5,12],"grant":[20,4,9],"library":[20,4,7],"med":[20,4,10],"military":[20,5,12],"ombudsman":[22,2,9],"patent":[20,5,12],"psych":[22,11,17],"retake":[20,1,8],"schedule":[20,5,11],"scholarship":[22,1,6],"science":[20,3,7],"social_support":[22,2,8],"sport":[22,4,9],"sport_team":[20,4,9],"startups":[20,4,12],"study_office":[20,2,11],"tax_deduct":[20,1,9],"transfer":[20,4,13]}},"6":{"n":22,"cells":{"admissions":[16,4,8],"canteen":[16,3,8],"career":[22,3,7],"clubs":[22,3,13],"culture":[16,0,4],"dean":[22,1,11],"digital":[16,2,5],"disability":[16,3,9],"dorm":[22,5,12],"eios":[22,5,11],"elib":[16,2,9],"foreign":[16,3,6],"grant":[16,3,9],"library":[16,3,9],"med":[16,2,6],"military":[16,5,12],"ombudsman":[22,4,11],"patent":[16,5,10],"psych":[22,3,14],"retake":[16,0,7],"schedule":[16,2,5],"scholarship":[22,3,11],"science":[16,3,10],"social_support":[22,4,10],"sport":[22,4,10],"sport_team":[16,1,4],"startups":[16,4,10],"study_office":[16,0,8],"tax_deduct":[16,5,10],"transfer":[16,3,10]}},"7":{"n":51,"cells":{"admissions":[42,11,26],"canteen":[42,7,23],"career":[51,10,27],"clubs":[51,8,25],"culture":[42,5,20],"dean":[51,14,24],"digital":[42,10,15],"disability":[42,12,21],"dorm":[51,6,22],"eios":[51,4,18],"elib":[42,9,15],"foreign":[42,7,24],"grant":[42,5,15],"library":[42,4,14],"med":[42,14,22],"military":[42,7,21],"ombudsman":[51,10,28],"patent":[42,8,23],"psych":[51,24,38],"retake":[42,5,17],"schedule":[42,11,19],"scholarship":[51,2,17],"science":[42,7,19],"social_support":[51,13,23],"sport":[51,7,28],"sport_team":[42,7,22],"startups":[42,5,14],"study_office":[42,9,24],"tax_deduct":[42,7,15],"transfer":[42,9,18]}}}},"2":{"faculty":{"Горно-геологический факультет":{"n":24,"cells":{"admissions":[21,2,9],"canteen":[21,2,10],"career":[24,1,5],"clubs":[24,3,9],"culture":[21,0,6],"dean":[24,3,9],"digital":[21,3,10],"disability":[21,1,12],"dorm":[24,6,17],"eios":[24,1,11],"elib":[21,4,5],"foreign":[21,3,11],"grant":[21,2,7],"library":[21,1,6],"med":[21,1,7],"military":[21,2,7],"ombudsman":[24,4,8],"patent":[21,1,7],"psych":[24,1,7],"retake":[21,2,6],"schedule":[21,4,13],"scholarship":[24,0,10],"science":[21,3,10],"social_support":[24,3,9],"sport":[24,2,10],"sport_team":[21,1,11],"startups":[21,5,11],"study_office":[21,1,7],"tax_deduct":[21,3,10],"transfer":[21,3,11]}},"Металлургический факультет":{"n":10,"cells":{"admissions":[7,1,4],"canteen":[7,0,4],"career":[10,1,6],"clubs":[10,3,4],"culture":[7,2,2],"dean":[10,4,7],"digital":[7,1,2],"disability":[7,0,1],"dorm":[10,1,2],"eios":[10,0,4],"elib":[7,1,2],"foreign":[7,0,3],"grant":[7,0,3],"library":[7,0,3],"med":[7,0,3],"military":[7,2,3],"ombudsman":[10,0,2],"patent":[7,1,4],"psych":[10,1,7],"retake":[7,0,1],"schedule":[7,1,2],"scholarship":[10,1,3],"science":[7,1,2],"social_support":[10,0,3],"sport":[10,0,3],"sport_team":[7,0,5],"startups":[7,1,4],"study_office":[7,0,3],"tax_deduct":[7,0,2],"transfer":[7,0,5]}},"Строительный факультет":{"n":30,"cells":{"admissions":[27,5,12],"canteen":[27,3,13],"career":[30,5,17],"clubs":[30,8,17],"culture":[27,3,12],"dean":[30,4,14],"digital":[27,1,9],"disability":[27,2,12],"dorm":[30,4,15],"eios":[30,1,7],"elib":[27,4,11],"foreign":[27,3,14],"grant":[27,4,14],"library":[27,1,7],"med":[27,1,9],"military":[27,2,10],"ombudsman":[30,1,8],"patent":[27,6,15],"psych":[30,3,10],"retake":[27,4,12],"schedule":[27,4,9],"scholarship":[30,2,14],"science":[27,0,8],"social_support":[30,2,10],"sport":[30,6,16],"sport_team":[27,1,8],"startups":[27,4,11],"study_office":[27,3,10],"tax_deduct":[27,4,13],"transfer":[27,4,9]}},"Факультет информационных технологий и электронной техники":{"n":12,"cells":{"admissions":[10,0,4],"canteen":[10,2,5],"career":[12,3,4],"clubs":[12,2,6],"culture":[10,0,3],"dean":[12,0,5],"digital":[10,0,0],"disability":[10,1,3],"dorm":[12,0,8],"eios":[12,0,2],"elib":[10,0,3],"foreign":[10,1,5],"grant":[10,2,6],"library":[10,0,5],"med":[10,0,5],"military":[10,0,3],"ombudsman":[12,1,5],"patent":[10,1,2],"psych":[12,0,2],"retake":[10,2,3],"schedule":[10,0,3],"scholarship":[12,0,4],"science":[10,1,4],"social_support":[12,1,2],"sport":[12,0,4],"sport_team":[10,0,3],"startups":[10,0,4],"study_office":[10,0,6],"tax_deduct":[10,1,5],"transfer":[10,1,3]}},"Экономический факультет":{"n":16,"cells":{"admissions":[13,2,6],"canteen":[13,3,5],"career":[16,3,10],"clubs":[16,0,6],"culture":[13,3,7],"dean":[16,2,10],"digital":[13,2,9],"disability":[13,0,6],"dorm":[16,0,6],"eios":[16,0,5],"elib":[13,2,7],"foreign":[13,1,3],"grant":[13,0,7],"library":[13,1,6],"med":[13,2,6],"military":[13,0,4],"ombudsman":[16,1,6],"patent":[13,3,3],"psych":[16,4,8],"retake":[13,2,7],"schedule":[13,3,4],"scholarship":[16,1,4],"science":[13,1,6],"social_support":[16,1,8],"sport":[16,1,6],"sport_team":[13,3,8],"startups":[13,2,5],"study_office":[13,2,7],"tax_deduct":[13,1,5],"transfer":[13,2,4]}},"Электромеханический факультет":{"n":39,"cells":{"admissions":[35,4,15],"canteen":[35,6,18],"career":[39,5,16],"clubs":[39,4,18],"culture":[35,2,15],"dean":[39,4,16],"digital":[35,2,11],"disability":[35,6,25],"dorm":[39,1,15],"eios":[39,0,14],"elib":[35,5,16],"foreign":[35,4,8],"grant":[35,3,9],"library":[35,1,9],"med":[35,3,15],"military":[35,3,20],"ombudsman":[39,5,19],"patent":[35,2,13],"psych":[39,12,24],"retake":[35,5,16],"schedule":[35,6,16],"scholarship":[39,1,13],"science":[35,3,9],"social_support":[39,5,16],"sport":[39,2,20],"sport_team":[35,5,17],"startups":[35,2,13],"study_office":[35,4,16],"tax_deduct":[35,5,15],"transfer":[35,2,13]}},"Юридический факультет":{"n":32,"cells":{"admissions":[29,6,13],"canteen":[29,2,11],"career":[32,3,13],"clubs":[32,2,9],"culture":[29,2,15],"dean":[32,2,14],"digital":[29,2,10],"disability":[29,5,14],"dorm":[32,4,13],"eios":[32,1,12],"elib":[29,4,12],"foreign":[29,5,18],"grant":[29,2,13],"library":[29,0,9],"med":[29,4,15],"military":[29,3,15],"ombudsman":[32,4,11],"patent":[29,2,10],"psych":[32,4,14],"retake":[29,5,15],"schedule":[29,2,12],"scholarship":[32,0,10],"science":[29,4,11],"social_support":[32,5,15],"sport":[32,4,13],"sport_team":[29,3,10],"startups":[29,2,11],"study_office":[29,4,14],"tax_deduct":[29,3,13],"transfer":[29,2,12]}}},"building":{"1":{"n":16,"cells":{"admissions":[12,0,4],"canteen":[12,2,7],"career":[16,4,7],"clubs":[16,4,8],"culture":[12,2,5],"dean":[16,1,8],"digital":[12,0,0],"disability":[12,1,3],"dorm":[16,0,9],"eios":[16,0,3],"elib":[12,0,3],"foreign":[12,1,6],"grant":[12,2,7],"library":[12,0,6],"med":[12,0,6],"military":[12,1,4],"ombudsman":[16,1,6],"patent":[12,2,3],"psych":[16,0,5],"retake":[12,2,4],"schedule":[12,0,3],"scholarship":[16,1,6],"science":[12,1,4],"social_support":[16,1,4],"sport":[16,0,6],"sport_team":[12,0,5],"startups":[12,1,5],"study_office":[12,0,6],"tax_deduct":[12,1,6],"transfer":[12,1,5]}},"14":{"n":32,"cells":{"admissions":[29,5,14],"canteen":[29,3,13],"career":[32,5,17],"clubs":[32,8,19],"culture":[29,3,12],"dean":[32,4,14],"digital":[29,2,11],"disability":[29,2,14],"dorm":[32,4,15],"eios":[32,1,9],"elib":[29,4,12],"foreign":[29,3,14],"grant":[29,4,15],"library":[29,1,7],"med":[29,1,9],"military":[29,2,10],"ombudsman":[32,2,10],"patent":[29,6,15],"psych":[32,3,11],"retake":[29,4,13],"schedule":[29,4,9],"scholarship":[32,2,15],"science":[29,0,8],"social_support":[32,2,10],"sport":[32,6,18],"sport_team":[29,1,9],"startups":[29,4,12],"study_office":[29,3,10],"tax_deduct":[29,5,15],"transfer":[29,4,10]}},"2":{"n":34,"cells":{"admissions":[29,4,11],"canteen":[29,6,15],"career":[34,4,14],"clubs":[34,5,15],"culture":[29,2,14],"dean":[34,4,12],"digital":[29,4,8],"disability":[29,7,21],"dorm":[34,3,15],"eios":[34,0,13],"elib":[29,4,10],"foreign":[29,5,11],"grant":[29,3,13],"library":[29,0,11],"med":[29,1,14],"military":[29,6,15],"ombudsman":[34,4,11],"patent":[29,0,9],"psych":[34,8,23],"retake":[29,3,14],"schedule":[29,5,11],"scholarship":[34,1,13],"science":[29,5,15],"social_support":[34,4,16],"sport":[34,3,15],"sport_team":[29,1,11],"startups":[29,2,9],"study_office":[29,6,17],"tax_deduct":[29,4,12],"transfer":[29,2,8]}},"3":{"n":12,"cells":{"admissions":[10,1,3],"canteen":[10,1,5],"career":[12,1,3],"clubs":[12,2,5],"culture":[10,0,2],"dean":[12,2,4],"digital":[10,2,6],"disability":[10,0,6],"dorm":[12,4,8],"eios":[12,1,6],"elib":[10,3,3],"foreign":[10,2,6],"grant":[10,1,3],"library":[10,1,2],"med":[10,0,3],"military":[10,1,2],"ombudsman":[12,2,4],"patent":[10,0,5],"psych":[12,1,2],"retake":[10,1,2],"schedule":[10,2,7],"scholarship":[12,0,7],"science":[10,1,5],"social_support":[12,2,4],"sport":[12,2,6],"sport_team":[10,1,7],"startups":[10,2,5],"study_office":[10,0,2],"tax_deduct":[10,1,3],"transfer":[10,1,5]}},"4":{"n":15,"cells":{"admissions":[15,4,9],"canteen":[15,0,6],"career":[15,2,5],"clubs":[15,1,3],"culture":[15,1,7],"dean":[15,2,10],"digital":[15,0,7],"disability":[15,1,4],"dorm":[15,3,5],"eios":[15,1,7],"elib":[15,1,7],"foreign":[15,3,11],"grant":[15,1,5],"library":[15,0,3],"med":[15,3,8],"military":[15,1,9],"ombudsman":[15,2,6],"patent":[15,2,5],"psych":[15,3,4],"retake":[15,4,8],"schedule":[15,1,7],"scholarship":[15,0,3],"science":[15,2,4],"social_support":[15,3,6],"sport":[15,1,6],"sport_team":[15,3,5],"startups":[15,1,7],"study_office":[15,1,6],"tax_deduct":[15,0,7],"transfer":[15,0,7]}},"5":{"n":11,"cells":{"admissions":[10,1,3],"canteen":[10,2,4],"career":[11,0,2],"clubs":[11,0,4],"culture":[10,0,4],"dean":[11,2,3],"digital":[10,0,3],"disability":[10,2,9],"dorm":[11,0,4],"eios":[11,0,3],"elib":[10,3,5],"foreign":[10,1,2],"grant":[10,0,3],"library":[10,0,1],"med":[10,1,4],"military":[10,0,5],"ombudsman":[11,1,8],"patent":[10,2,5],"psych":[11,3,3],"retake":[10,1,5],"schedule":[10,0,2],"scholarship":[11,0,4],"science":[10,1,2],"social_support":[11,1,4],"sport":[11,1,8],"sport_team":[10,3,5],"startups":[10,0,3],"study_office":[10,0,3],"tax_deduct":[10,3,6],"transfer":[10,1,6]}},"6":{"n":15,"cells":{"admissions":[13,1,8],"canteen":[13,0,6],"career":[15,2,9],"clubs":[15,1,7],"culture":[13,1,5],"dean":[15,1,8],"digital":[13,1,4],"disability":[13,1,6],"dorm":[15,0,5],"eios":[15,0,5],"elib":[13,2,7],"foreign":[13,0,3],"grant":[13,1,2],"library":[13,1,5],"med":[13,2,6],"military":[13,0,8],"ombudsman":[15,2,6],"patent":[13,0,6],"psych":[15,3,11],"retake":[13,2,4],"schedule":[13,2,9],"scholarship":[15,0,4],"science":[13,0,1],"social_support":[15,2,6],"sport":[15,1,5],"sport_team":[13,1,8],"startups":[13,1,6],"study_office":[13,1,6],"tax_deduct":[13,1,4],"transfer":[13,1,7]}},"7":{"n":30,"cells":{"admissions":[26,4,13],"canteen":[26,4,10],"career":[30,3,14],"clubs":[30,1,10],"culture":[26,3,11],"dean":[30,3,16],"digital":[26,3,14],"disability":[26,1,12],"dorm":[30,2,15],"eios":[30,0,11],"elib":[26,3,10],"foreign":[26,2,9],"grant":[26,1,12],"library":[26,1,10],"med":[26,3,10],"military":[26,1,9],"ombudsman":[30,3,10],"patent":[26,4,6],"psych":[30,4,14],"retake":[26,3,11],"schedule":[26,6,11],"scholarship":[30,1,7],"science":[26,3,11],"social_support":[30,2,13],"sport":[30,1,10],"sport_team":[26,3,13],"startups":[26,5,13],"study_office":[26,3,13],"tax_deduct":[26,3,12],"transfer":[26,4,10]}}}}},"totals":{"all":{"admissions":[378,64,182],"canteen":[378,59,175],"career":[444,84,210],"clubs":[444,78,204],"culture":[378,50,169],"dean":[444,70,214],"digital":[378,54,160],"disability":[378,66,188],"dorm":[444,61,198],"eios":[444,35,175],"elib":[378,67,161],"foreign":[378,61,180],"grant":[378,52,167],"library":[378,30,141],"med":[378,64,172],"military":[378,61,187],"ombudsman":[444,63,190],"patent":[378,57,177],"psych":[444,104,246],"retake":[378,52,170],"schedule":[378,65,168],"scholarship":[444,35,175],"science":[378,65,171],"social_support":[444,66,180],"sport":[444,85,228],"sport_team":[378,51,168],"startups":[378,60,174],"study_office":[378,57,193],"tax_deduct":[378,65,172],"transfer":[378,62,179]},"1":{"admissions":[234,44,117],"canteen":[234,41,109],"career":[279,63,139],"clubs":[279,56,133],"culture":[234,38,109],"dean":[279,51,139],"digital":[234,42,107],"disability":[234,51,113],"dorm":[279,45,122],"eios":[279,32,118],"elib":[234,47,104],"foreign":[234,44,118],"grant":[234,39,107],"library":[234,26,96],"med":[234,53,112],"military":[234,49,125],"ombudsman":[279,46,129],"patent":[234,41,123],"psych":[279,79,173],"retake":[234,32,109],"schedule":[234,45,109],"scholarship":[279,30,116],"science":[234,52,121],"social_support":[279,49,117],"sport":[279,70,154],"sport_team":[234,38,105],"startups":[234,44,114],"study_office":[234,43,130],"tax_deduct":[234,47,107],"transfer":[234,48,121]},"2":{"admissions":[144,20,65],"canteen":[144,18,66],"career":[165,21,71],"clubs":[165,22,71],"culture":[144,12,60],"dean":[165,19,75],"digital":[144,12,53],"disability":[144,15,75],"dorm":[165,16,76],"eios":[165,3,57],"elib":[144,20,57],"foreign":[144,17,62],"grant":[144,13,60],"library":[144,4,45],"med":[144,11,60],"military":[144,12,62],"ombudsman":[165,17,61],"patent":[144,16,54],"psych":[165,25,73],"retake":[144,20,61],"schedule":[144,20,59],"scholarship":[165,5,59],"science":[144,13,50],"social_support":[165,17,63],"sport":[165,15,74],"sport_team":[144,13,63],"startups":[144,16,60],"study_office":[144,14,63],"tax_deduct":[144,18,65],"transfer":[144,14,58]}},"themes":{"all":{"n":209,"counts":{"Обмен и заграница":12,"Документы и справки":41,"Стипендии и деньги":46,"Психологи и поддержка":24,"Кружки и мероприятия":23,"Общежитие и быт":15,"Наука и конкурсы":20,"Другое":32,"Расписание и учёба":13,"Практика и работа":12}},"1":{"n":137,"counts":{"Обмен и заграница":8,"Документы и справки":29,"Психологи и поддержка":18,"Кружки и мероприятия":15,"Общежитие и быт":10,"Другое":20,"Стипендии и деньги":26,"Наука и конкурсы":12,"Практика и работа":8,"Расписание и учёба":8}},"2":{"n":72,"counts":{"Стипендии и деньги":20,"Наука и конкурсы":8,"Расписание и учёба":5,"Другое":12,"Документы и справки":12,"Общежитие и быт":5,"Кружки и мероприятия":8,"Психологи и поддержка":6}}}};
+(function(){var C=window.__CFG__,s=function(i,v){document.getElementById(i).textContent=v};
+s("st-serv",C.services.length);s("st-fac",C.faculties.length);s("st-min",C.min_n);s("ft-min",C.min_n);
+document.getElementById("demo-badge").hidden=!C.demo;document.getElementById("ft-demo").hidden=!C.demo;})();
+</script>
+<script>
+const C = window.__CFG__;
+const SERVICES = C.services, FACULTIES = C.faculties, BUILDINGS = C.buildings, MIN_N = C.min_n;
+const METRICS = {
+  unaware: "Не знали, что это есть",
+  unused: "Не пользуются (не знали или знали, но не пробовали)",
+};
+const state = { view: "faculty", m: "unaware", s: "all", w: "all" };
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : null);
+const shade = (p) => `color-mix(in srgb, #E8A020 ${Math.floor(p * 0.7)}%, var(--sf))`;
+const mIdx = () => (state.m === "unaware" ? 1 : 2);
+const word = () => (state.m === "unaware" ? "не знают" : "не пользуются");
+const svcTitle = (k) => SERVICES.find((x) => x.key === k).title;
+
+function compute(by, metric, service, w) {
+  const grp = C.data[w][by];
+  const items = by === "faculty"
+    ? FACULTIES.map((f) => [f.name, f.label])
+    : BUILDINGS.filter((b) => b.study).map((b) => [b.key, b.title]).concat([[C.other.key, C.other.title]]);
+  const mi = metric === "unaware" ? 1 : 2;
+  return items.map(([key, label]) => {
+    const g = grp[key];
+    const ok = !!g && g.n >= MIN_N;
+    const row = { key, label, n: ok ? g.n : 0, ok, cells: [], avg: null, sel: null };
+    if (ok) {
+      let tot = 0, den = 0;
+      SERVICES.forEach((s) => {
+        const c = g.cells[s.key] || [0, 0, 0];
+        const v = pct(c[mi], c[0]);
+        row.cells.push({ p: v, shade: v !== null ? shade(v) : null });
+        tot += c[mi]; den += c[0];
+      });
+      row.avg = pct(tot, den);
+      row.sel = service === "all" ? row.avg : row.cells[SERVICES.findIndex((s) => s.key === service)].p;
+    } else SERVICES.forEach(() => row.cells.push({ p: null, shade: null }));
+    return row;
+  });
+}
+
+function topSpots(rows, limit = 8) {
+  const out = [];
+  rows.forEach((r) => {
+    if (!r.ok) return;
+    r.cells.forEach((c, i) => { if (c.p !== null) out.push({ group: r.label, service: SERVICES[i].title, p: c.p }); });
+  });
+  return out.sort((a, b) => b.p - a.p).slice(0, limit);
+}
+
+function campusSvg(rows, serviceTitle) {
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+  const study = new Set(BUILDINGS.filter((b) => b.study).map((b) => b.key));
+  const p = [
+    `<polygon points="${C.outline}" class="ground"/>`,
+    `<ellipse cx="${C.stadium[0]}" cy="${C.stadium[1]}" rx="${C.stadium[2]}" ry="${C.stadium[3]}" class="stadium"/>`,
+  ];
+  Object.entries(C.shapes).forEach(([key, [pts, [lx, ly]]]) => {
+    const r = byKey[key];
+    const b = BUILDINGS.find((x) => x.key === key);
+    const title = b ? b.title : `Корпус ${key}`;
+    if (!study.has(key)) {
+      p.push(`<g class="bld-g"><polygon points="${pts}" class="bld off"/><title>${esc(title)} (не учебный)</title><text x="${lx}" y="${ly}" class="num dim">${key}</text></g>`);
+    } else if (r && r.ok && r.sel !== null) {
+      p.push(`<g class="bld-g"><polygon points="${pts}" class="bld active" style="fill:${shade(r.sel)}"/><title>${esc(`${title}: ${r.sel}% (${serviceTitle}), ответили ${r.n}`)}</title><text x="${lx}" y="${ly}" class="num">${key}</text></g>`);
+    } else {
+      p.push(`<g class="bld-g"><polygon points="${pts}" class="bld nodata"/><title>${esc(title)}: мало ответов (меньше ${MIN_N}), данные скрыты</title><text x="${lx}" y="${ly}" class="num dim">${key}</text></g>`);
+    }
+  });
+  C.notes.forEach(([t, x, y]) => p.push(`<text x="${x}" y="${y}" class="note" text-anchor="middle">${esc(t)}</text>`));
+  return p.join("");
+}
+
+/* ── главные выводы ── */
+function conclusions() {
+  const w = state.w, mi = mIdx();
+  const tot = C.totals[w] || {};
+  const ranked = SERVICES.filter((s) => tot[s.key]).map((s) => ({ s, p: pct(tot[s.key][mi], tot[s.key][0]) }))
+    .sort((a, b) => b.p - a.p);
+  const fRows = compute("faculty", state.m, "all", w).filter((r) => r.ok && r.avg !== null);
+  const bRows = compute("building", state.m, "all", w).filter((r) => r.ok && r.avg !== null && r.key !== C.other.key);
+  const spots = topSpots(compute("faculty", state.m, "all", w), 1);
+  const items = [];
+  if (!ranked.length) return { items: [], recs: [] };
+  const top = ranked.slice(0, 3), low = ranked.slice(-2).reverse();
+  items.push(`<b>Хуже всего известно:</b> ${top.map((t) => `${esc(t.s.title)} (${t.p}%)`).join(", ")}. Это первые кандидаты для информационной кампании.`);
+  items.push(`<b>Лучше всего известно:</b> ${low.map((t) => `${esc(t.s.title)} (${t.p}%)`).join(", ")}.`);
+  if (fRows.length > 1) {
+    const hi = [...fRows].sort((a, b) => b.avg - a.avg)[0], lo = [...fRows].sort((a, b) => a.avg - b.avg)[0];
+    items.push(`<b>Факультеты:</b> больше всего «слепых зон» у «${esc(hi.label)}» (в среднем ${hi.avg}%), меньше всего у «${esc(lo.label)}» (${lo.avg}%).`);
+  }
+  if (bRows.length > 1) {
+    const hi = [...bRows].sort((a, b) => b.avg - a.avg)[0];
+    items.push(`<b>Корпуса:</b> хуже всего информированы в «${esc(hi.label)}» (в среднем ${hi.avg}%).`);
+  }
+  if (spots.length) items.push(`<b>Самое острое место:</b> «${esc(spots[0].group)}», услуга «${esc(spots[0].service)}»: ${spots[0].p}% студентов ${word()}.`);
+  const recs = top.map((t) => ({ title: t.s.title, p: t.p, info: t.s.info }));
+  return { items, recs };
+}
+
+/* ── открытые вопросы ── */
+function themesCard() {
+  const t = C.themes[state.w] || { n: 0, counts: {} };
+  const rows = Object.entries(t.counts).sort((a, b) => b[1] - a[1]);
+  let h = `<div class="section-title"><h3>Что студенты хотят узнать</h3><span>открытый вопрос</span></div><div class="card"><p class="muted">Темы свободных ответов. Сами тексты не показываются, темы с числом ответов меньше ${MIN_N} скрыты.</p>`;
+  if (!rows.length) return h + `<div class="empty">Открытых ответов пока мало (нужно хотя бы ${MIN_N}).</div></div>`;
+  const max = rows[0][1];
+  h += `<div class="bars">${rows.map(([name, n]) => `<div class="bar-row"><span class="bar-l">${esc(name)}</span><span class="bar-t"><i style="width:${Math.max(4, Math.round(100 * n / max))}%"></i></span><b>${n}</b></div>`).join("")}</div>
+  <p class="muted" style="padding-top:8px">Всего открытых ответов: ${t.n}. Один ответ может относиться к нескольким темам.</p></div>`;
+  return h;
+}
+
+/* ── динамика по волнам ── */
+function dynamicsCard() {
+  if (C.waves.length < 2) return "";
+  const mi = mIdx();
+  const waveAvg = (id) => {
+    const tot = C.totals[id] || {}; let a = 0, d = 0;
+    Object.values(tot).forEach((v) => { a += v[mi]; d += v[0]; });
+    return pct(a, d);
+  };
+  const first = C.waves[0].id, last = C.waves[C.waves.length - 1].id;
+  const diffs = [];
+  SERVICES.forEach((s) => {
+    const a = (C.totals[first] || {})[s.key], b = (C.totals[last] || {})[s.key];
+    if (a && b) diffs.push({ t: s.title, a: pct(a[mi], a[0]), b: pct(b[mi], b[0]) });
+  });
+  diffs.forEach((d) => (d.d = d.b - d.a));
+  diffs.sort((x, y) => x.d - y.d);
+  const show = diffs.slice(0, 4).concat(diffs.slice(-3).reverse()).filter((d, i, arr) => arr.findIndex((e) => e.t === d.t) === i);
+  let h = `<div class="section-title" style="margin-top:24px"><h3>Динамика между волнами опроса</h3><span>${esc(first)} → ${esc(last)}</span></div><div class="card">
+  <p class="muted">Доля студентов, которые «${word()}», по всем услугам: ${C.waves.map((v) => `волна ${esc(v.id)}: <b style="color:var(--gold)">${waveAvg(v.id) ?? "—"}%</b> (ответили ${v.n})`).join(" · ")}.</p>
+  <ol>${show.map((d) => `<li><span><strong>${esc(d.t)}</strong>${d.a}% → ${d.b}%</span><b class="pct-pill ${d.d <= 0 ? "good" : "bad"}">${d.d > 0 ? "+" : ""}${d.d} п.п.</b></li>`).join("")}</ol></div>`;
+  return h;
+}
+
+function render() {
+  const { view, m, s, w } = state;
+  const rows = compute(view, m, s, w);
+  const total = C.counts[w];
+  const serviceTitle = s === "all" ? "Все услуги вместе" : svcTitle(s);
+
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.view === view)));
+  document.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.m === m)));
+  $("svc-form").hidden = view !== "building";
+  $("svc").value = s;
+  $("cnt-total").textContent = total;
+  $("wave-seg").hidden = C.waves.length < 2;
+  document.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.w === w)));
+
+  if (!total) {
+    $("content").innerHTML = `<div class="card"><div class="empty"><div>Ответов пока нет.</div><div style="margin-top:8px;font-size:14px">Когда студенты пройдут опрос в боте, здесь появится карта незнания.</div></div></div>`;
+    $("concl").innerHTML = ""; $("extra").innerHTML = ""; return;
+  }
+
+  /* выводы */
+  const cc = conclusions();
+  $("concl").innerHTML = cc.items.length
+    ? `<div class="section-title"><h3>Главные выводы</h3><span>${esc(METRICS[m])}</span></div>
+       <div class="card"><ul class="concl">${cc.items.map((x) => `<li>${x}</li>`).join("")}</ul>
+       <h2>Что сделать вузу</h2><ul class="concl recs">${cc.recs.map((r) => `<li>Рассказать о «${esc(r.title)}» (${r.p}% ${word()}). ${r.info ? esc(r.info) : "Добавить подробную информацию на сайт вуза и в деканаты."}</li>`).join("")}</ul></div>`
+    : `<div class="card"><div class="empty">Данных пока недостаточно для выводов: нужно хотя бы ${MIN_N} ответов по услуге.</div></div>`;
+
+  let h = "";
+  if (view === "faculty") {
+    const top = topSpots(rows);
+    h += `<div class="section-title"><h3>Таблица по факультетам</h3><span>${esc(METRICS[m])}</span></div>
+    <div class="card"><div class="scroll"><table><thead><tr><th>Факультет</th>${SERVICES.map((x) => `<th>${esc(x.title)}</th>`).join("")}<th>В среднем</th></tr></thead><tbody>`;
+    rows.forEach((r) => {
+      h += `<tr><td>${esc(r.label)}<small class="n">${r.ok ? "ответили " + r.n : "мало ответов"}</small></td>`;
+      r.cells.forEach((c) => {
+        h += c.p !== null ? `<td class="v" style="background:${c.shade}">${c.p}%</td>` : `<td class="na" title="Меньше ${MIN_N} ответов, данные скрыты">—</td>`;
+      });
+      h += r.avg !== null ? `<td class="v">${r.avg}%</td>` : `<td class="na">—</td>`;
+      h += "</tr>";
+    });
+    h += `</tbody></table></div><div class="legend">0%<i></i>100% студентов</div></div>
+    <div class="section-title" style="margin-top:24px"><h3>Где вузу стоит лучше информировать</h3><span>Топ ${top.length}</span></div>
+    <div class="card"><p class="muted">Сочетания факультет × услуга с наибольшей долей «${state.m === "unaware" ? "не знали" : "не пользуются"}».</p>`;
+    h += top.length
+      ? `<ol>${top.map((t) => `<li><span><strong>${esc(t.group)}</strong>${esc(t.service)}</span><b class="pct-pill">${t.p}%</b></li>`).join("")}</ol>`
+      : `<div class="empty">Пока ни у одного факультета нет ${MIN_N} ответов.</div>`;
+    h += "</div>";
+  } else {
+    const ranking = rows.filter((r) => r.ok && r.sel !== null).sort((a, b) => b.sel - a.sel);
+    h += `<div class="section-title"><h3>Карта кампуса</h3><span>${esc(serviceTitle)}</span></div>
+    <div class="grid"><div class="card"><div class="map-wrap"><svg viewBox="0 0 1000 800" role="img" aria-label="Схема кампуса СКГМИ">${campusSvg(rows, s === "all" ? "по всем услугам" : serviceTitle)}</svg></div>
+    <div class="legend">0%<i></i>100% · ${esc(serviceTitle)}</div></div>
+    <div class="card"><h2>Корпуса по уровню «слепоты»</h2><p class="muted">${esc(serviceTitle)}</p>`;
+    h += ranking.length
+      ? `<ol>${ranking.map((r) => `<li><span><strong>${esc(r.label)}</strong><small class="n">ответили ${r.n}</small></span><b class="pct-pill">${r.sel}%</b></li>`).join("")}</ol>`
+      : `<div class="empty">Пока ни в одном корпусе нет ${MIN_N} ответов.</div>`;
+    h += "</div></div>";
+  }
+  $("content").innerHTML = h;
+  $("extra").innerHTML = themesCard() + dynamicsCard();
+  document.querySelectorAll("td.v").forEach((td) => {
+    td.addEventListener("mouseenter", () => { td.style.outline = "2px solid rgba(232,160,32,.5)"; td.style.outlineOffset = "-2px"; });
+    td.addEventListener("mouseleave", () => { td.style.outline = ""; });
+  });
+}
+
+/* ── управление ── */
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; render(); }));
+document.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => { state.m = b.dataset.m; render(); }));
+$("wave-seg").innerHTML = [`<button data-w="all">Все волны</button>`].concat(C.waves.map((v) => `<button data-w="${esc(v.id)}">Волна ${esc(v.id)}</button>`)).join("");
+document.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => { state.w = b.dataset.w; render(); }));
+$("svc").innerHTML = `<option value="all">Все услуги вместе</option>` + SERVICES.map((x) => `<option value="${x.key}">${esc(x.title)}</option>`).join("");
+$("svc").addEventListener("change", (e) => { state.s = e.target.value; render(); });
+$("print").addEventListener("click", () => window.print());
+$("dl").addEventListener("click", () => {
+  const out = {};
+  ["faculty", "building"].forEach((by) => {
+    out[by] = compute(by, state.m, "all", state.w).map((r) => ({
+      name: r.label, respondents: r.ok ? r.n : `<${MIN_N}`, avg: r.avg,
+      services: Object.fromEntries(SERVICES.map((x, i) => [x.key, r.cells[i].p])),
+    }));
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+  a.download = "blindspots-data.json"; a.click();
+});
+
+/* ── счётчик, 3D-наклон, частицы ── */
+document.querySelectorAll(".tilt").forEach((card) => {
+  card.addEventListener("mousemove", (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(600px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) translateZ(6px)`;
+  });
+  card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+});
+(function () {
+  const c = $("particles");
+  const cols = ["#E8A020", "#F5C842", "#3D82F5", "#6366F1", "#E8A020", "#ffffff", "#E8A020"];
+  for (let i = 0; i < 50; i++) {
+    const d = document.createElement("div"); d.className = "pt";
+    const sz = Math.random() * 8 + 2;
+    d.style.cssText = `width:${sz}px;height:${sz}px;background:${cols[i % cols.length]};left:${Math.random() * 100}%;border-radius:${Math.random() > 0.7 ? "3px" : "50%"};animation-duration:${Math.random() * 22 + 8}s;animation-delay:${Math.random() * -25}s;opacity:${Math.random() * 0.15 + 0.08};`;
+    c.appendChild(d);
+  }
+})();
+render();
+
+</script>
+</body></html>
