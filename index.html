@@ -659,4 +659,122 @@ document.querySelectorAll(".tilt").forEach((card) => {
 render();
 
 </script>
+
+<!-- ── мелкие «приколюхи»: QR бота, индекс слепоты, «Знали ли вы?», кнопка «наверх» ── -->
+<style>
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 22px}
+.cta{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border:0;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1405;font:700 15px/1 Inter,"Segoe UI",system-ui,sans-serif;
+  box-shadow:0 6px 22px rgba(232,160,32,.28);transition:transform .15s,box-shadow .15s;text-decoration:none}
+.cta:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(232,160,32,.4)}
+.cta-note{font-size:13px;color:var(--mu)}
+.stat .ring{display:flex;align-items:center;gap:14px}
+.stat .ring svg{flex:none;width:54px;height:54px;transform:rotate(-90deg)}
+.stat .ring circle{fill:none;stroke-width:6}
+.stat .ring .bg{stroke:var(--ln)}
+.stat .ring .fg{stroke:var(--gold2);stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.fab button{width:48px;height:48px;border-radius:50%;border:1px solid var(--ln);background:var(--glass);color:var(--ink);font-size:20px;cursor:pointer;
+  backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .15s,border-color .15s}
+.fab button:hover{transform:translateY(-2px);border-color:var(--gold)}
+#totop{opacity:0;pointer-events:none}#totop.on{opacity:1;pointer-events:auto}
+.did{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 124px);z-index:51;width:min(360px,calc(100vw - 32px));
+  background:var(--sf);border:1px solid var(--ln);border-radius:var(--radius);padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.did[hidden]{display:none}
+.did h4{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);margin-bottom:10px}
+.did b{display:block;font-size:17px;margin-bottom:6px}
+.did p{font-size:14px;color:var(--ink);opacity:.9}
+.did .meta{margin-top:10px;font-size:13px;color:var(--mu)}
+.did .row{display:flex;gap:8px;margin-top:12px}
+.did .row button,.qr-card button.sm{height:34px;padding:0 12px;border:1px solid var(--ln);border-radius:9px;background:var(--sf2);color:var(--ink);cursor:pointer;font:600 13px Inter,system-ui,sans-serif}
+.did .row button:hover,.qr-card button.sm:hover{border-color:var(--gold)}
+.qr-ov{position:fixed;inset:0;z-index:100;background:rgba(5,8,14,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.qr-ov[hidden]{display:none}
+.qr-card{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:28px;max-width:340px;width:100%;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.qr-card h3{font-size:20px;margin-bottom:6px}
+.qr-card p{font-size:14px;color:var(--mu);margin-bottom:16px}
+.qr-card .qr{background:#fff;border-radius:14px;padding:8px;width:220px;height:220px;margin:0 auto 14px}
+.qr-card .qr svg{width:100%;height:100%;display:block}
+.qr-card .lnk{font:600 14px Inter,system-ui,sans-serif;color:var(--gold2);word-break:break-all}
+.qr-card .acts{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+@media print{.fab,.did,.qr-ov,.cta-row{display:none!important}}
+</style>
+<div class="fab"><button id="didbtn" type="button" title="Знали ли вы?" aria-label="Знали ли вы?">💡</button><button id="totop" type="button" title="Наверх" aria-label="Наверх">↑</button></div>
+<div class="did" id="did" hidden><h4>Знали ли вы?</h4><b id="did-t"></b><p id="did-p"></p><div class="meta" id="did-m"></div>
+  <div class="row"><button type="button" id="did-next">Ещё факт</button><button type="button" id="did-x">Закрыть</button></div></div>
+<div class="qr-ov" id="qr-ov" hidden><div class="qr-card" role="dialog" aria-label="Пройти опрос в Telegram">
+  <h3>Пройди опрос за 2–3 минуты</h3><p>Наведи камеру телефона на код. Опрос анонимный.</p>
+  <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#0d1117" d="M2 2.5h7m1 0h1m1 0h1m6 0h2m1 0h1m1 0h7m-29 1h1m5 0h1m1 0h2m1 0h1m1 0h2m1 0h4m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h4m1 0h1m1 0h1m6 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h2m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h1m3 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m2 0h6m2 0h1m1 0h1m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h3m2 0h1m1 0h1m1 0h1m2 0h1m-20 1h2m1 0h1m1 0h2m1 0h1m2 0h1m3 0h1m1 0h2m2 0h1m1 0h5m-29 1h3m1 0h1m2 0h2m1 0h1m2 0h1m1 0h1m1 0h1m1 0h4m2 0h1m2 0h1m-29 1h1m1 0h1m3 0h1m2 0h4m2 0h1m7 0h3m1 0h2m-24 1h1m3 0h1m2 0h1m1 0h2m1 0h2m1 0h4m3 0h1m-27 1h3m2 0h1m2 0h1m2 0h9m1 0h2m1 0h1m-26 1h1m3 0h1m2 0h3m1 0h1m2 0h3m4 0h3m4 0h1m-28 1h2m1 0h1m1 0h4m3 0h1m3 0h1m2 0h2m1 0h1m2 0h3m-29 1h4m1 0h1m4 0h1m1 0h3m1 0h1m2 0h2m2 0h1m4 0h1m-29 1h1m2 0h4m1 0h1m1 0h2m1 0h3m4 0h3m2 0h1m1 0h1m-26 1h2m4 0h1m1 0h6m3 0h2m6 0h2m-29 1h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m3 0h1m2 0h2m1 0h2m1 0h3m-28 1h1m5 0h3m3 0h1m1 0h1m1 0h2m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m4 0h1m1 0h1m6 0h6m-18 1h1m1 0h2m1 0h5m2 0h1m3 0h1m-25 1h7m1 0h6m4 0h3m1 0h1m1 0h1m1 0h3m-29 1h1m5 0h1m2 0h1m5 0h1m1 0h2m1 0h1m3 0h1m3 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m1 0h1m1 0h6m2 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m2 0h3m1 0h1m1 0h2m2 0h2m-26 1h1m1 0h3m1 0h1m1 0h1m5 0h3m1 0h2m3 0h2m3 0h1m-29 1h1m5 0h1m1 0h2m2 0h3m1 0h2m1 0h1m2 0h2m3 0h1m-28 1h7m2 0h4m2 0h2m2 0h3m2 0h1m2 0h2"/></svg></div>
+  <a class="lnk" id="qr-link" href="https://t.me/HAS_stream_BOT" target="_blank" rel="noopener">t.me/HAS_stream_BOT</a>
+  <div class="acts"><button class="sm" type="button" id="qr-copy">Скопировать ссылку</button><button class="sm" type="button" id="qr-x">Закрыть</button></div></div></div>
+<script>
+(function(){
+  var C = window.__CFG__, BOT = "https://t.me/HAS_stream_BOT";
+  var $ = function(i){return document.getElementById(i)};
+  /* 1. кнопка «Пройти опрос» + QR */
+  var stats = document.querySelector(".stats");
+  if (stats) {
+    stats.insertAdjacentHTML("afterend", '<div class="cta-row"><button class="cta" id="cta" type="button">Пройти опрос в Telegram</button><span class="cta-note">анонимно, 2–3 минуты, QR-код для телефона</span></div>');
+    $("cta").addEventListener("click", function(){ $("qr-ov").hidden = false; });
+  }
+  $("qr-x").addEventListener("click", function(){ $("qr-ov").hidden = true; });
+  $("qr-ov").addEventListener("click", function(e){ if (e.target === $("qr-ov")) $("qr-ov").hidden = true; });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") { $("qr-ov").hidden = true; $("did").hidden = true; } });
+  $("qr-copy").addEventListener("click", function(){
+    var b = $("qr-copy"), done = function(t){ b.textContent = t; setTimeout(function(){ b.textContent = "Скопировать ссылку"; }, 1600); };
+    try { navigator.clipboard.writeText(BOT).then(function(){ done("Скопировано ✓"); }, function(){ done("Выделите ссылку выше"); }); }
+    catch (e) { done("Выделите ссылку выше"); }
+  });
+  /* 2. индекс слепоты: средняя доля «не знали» по услугам выбранной волны */
+  if (stats && C && C.totals) {
+    stats.insertAdjacentHTML("beforeend", '<div class="stat tilt" id="idx-tile"><div class="ring"><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="bg" cx="27" cy="27" r="22"/><circle class="fg" id="idx-fg" cx="27" cy="27" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg><div><div class="stat-val" id="idx-val">–</div></div></div><div class="stat-lbl">индекс слепоты: в среднем не знают об услуге</div></div>');
+  }
+  function updateIdx(){
+    if (!$("idx-val")) return;
+    var w = (typeof state !== "undefined" && state.w) ? state.w : "all", t = (C.totals || {})[w] || {}, n = 0, u = 0;
+    Object.keys(t).forEach(function(k){ n += t[k][0]; u += t[k][1]; });
+    var p = n ? Math.round(100 * u / n) : null;
+    $("idx-val").textContent = p === null ? "–" : p + "%";
+    $("idx-fg").style.strokeDashoffset = p === null ? 138.2 : 138.2 * (1 - p / 100);
+    didMeta();
+  }
+  /* 2б. «Главные выводы» реагируют на выбранную услугу (вкладка «По корпусам») */
+  function selNote(){
+    var ul = document.querySelector("#concl ul.concl:not(.recs)");
+    if (!ul || typeof state === "undefined" || state.view !== "building" || state.s === "all") return;
+    var svc = (C.services || []).filter(function(x){ return x.key === state.s; })[0]; if (!svc) return;
+    var mi = state.m === "unaware" ? 1 : 2, w = state.w, row = ((C.totals || {})[w] || {})[svc.key];
+    var rows = compute("building", state.m, state.s, w).filter(function(r){ return r.ok && r.sel !== null && r.key !== C.other.key; });
+    var word = state.m === "unaware" ? "не знают" : "не пользуются", html = "<b>Выбрано: «" + esc(svc.title) + "».</b> ";
+    if (row && row[0]) html += Math.round(100 * row[mi] / row[0]) + "% опрошенных " + word + " об этой услуге (ответили " + row[0] + "). ";
+    if (rows.length > 1) {
+      var s2 = rows.slice().sort(function(a, b){ return b.sel - a.sel; });
+      html += "Хуже всего в «" + esc(s2[0].label) + "» (" + s2[0].sel + "%), лучше всего в «" + esc(s2[s2.length - 1].label) + "» (" + s2[s2.length - 1].sel + "%).";
+    } else html += "По корпусам данных пока мало для сравнения.";
+    var li = document.createElement("li"); li.innerHTML = html; li.style.borderLeft = "3px solid var(--gold2)"; li.style.paddingLeft = "12px";
+    ul.insertBefore(li, ul.firstChild);
+  }
+  if (typeof render === "function") { var _r = render; window.render = render = function(){ var r = _r.apply(this, arguments); try { updateIdx(); selNote(); } catch (e) {} return r; }; }
+  /* 3. «Знали ли вы?» */
+  var pool = (C.services || []).filter(function(s){ return s.info; }), cur = null, last = -1;
+  function didMeta(){
+    if (!cur) return;
+    var w = (typeof state !== "undefined" && state.w) ? state.w : "all", row = ((C.totals || {})[w] || {})[cur.key];
+    $("did-m").textContent = row && row[0] ? "Не знали об этой услуге: " + Math.round(100 * row[1] / row[0]) + "% опрошенных" + (C.demo ? " (демо-данные)" : "") : "";
+  }
+  function showFact(){
+    if (!pool.length) return;
+    var i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === last);
+    last = i; cur = pool[i]; $("did-t").textContent = cur.title; $("did-p").textContent = cur.info; didMeta();
+  }
+  $("didbtn").addEventListener("click", function(){ var d = $("did"); d.hidden = !d.hidden; if (!d.hidden) showFact(); });
+  $("did-next").addEventListener("click", showFact);
+  $("did-x").addEventListener("click", function(){ $("did").hidden = true; });
+  /* 4. кнопка «наверх» */
+  window.addEventListener("scroll", function(){ $("totop").classList.toggle("on", window.scrollY > 500); }, { passive: true });
+  $("totop").addEventListener("click", function(){ window.scrollTo({ top: 0, behavior: "smooth" }); });
+  updateIdx();
+})();
+</script>
+
 </body></html>
